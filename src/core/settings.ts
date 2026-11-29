@@ -45,9 +45,3 @@ export function mergeSettings(stored: unknown, language: Language): Settings {
     morningPrompt: typeof s.morningPrompt === 'boolean' ? s.morningPrompt : base.morningPrompt,
   };
 }
-
-/** Reminders a day with these settings (before the booking cap). */
-export function remindersPerDay(settings: Settings, windowMinutes: number): number {
-  const length = settings.mode === 'button' ? 1440 : windowMinutes;
-  return length <= 0 ? 0 : Math.ceil(length / settings.every);
-}

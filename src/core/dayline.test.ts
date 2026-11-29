@@ -37,3 +37,10 @@ test('the settings strip shows reminders even while Asleep, and splits quiet hou
   assert.ok(strip.stars.every((f) => f >= 9 / 24 - 0.01 && f <= 21 / 24 + 0.01));
   assert.deepEqual(strip.quiet.map((q) => [Math.round(q.from * 24), Math.round(q.to * 24)]), [[22, 24], [0, 6]]);
 });
+
+test('the strip count leaves out quiet hours, so "about N a day" matches', () => {
+  const today = new Date(2026, 10, 28, 8, 0);
+  const without = dayStrip(settings, today).stars.length;
+  const withQuiet = dayStrip({ ...settings, quiet: [{ start: '13:00', end: '15:00' }] }, today).stars.length;
+  assert.ok(withQuiet < without);
+});

@@ -8,8 +8,8 @@ import { FEEDBACK_EMAIL, SURVEY_URL } from '../config';
 import { dayStrip } from '../core/dayline';
 import { feedbackMailto } from '../core/feedback';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
-import { EVERY_CHOICES, remindersPerDay } from '../core/settings';
-import { shiftTime, windowLength } from '../core/time';
+import { EVERY_CHOICES } from '../core/settings';
+import { shiftTime } from '../core/time';
 import type { Language, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
@@ -70,9 +70,10 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
     if (next !== s[key === 'from' ? 'to' : 'from']) set({ [key]: next });
   };
   const everyLabel = (n: number) => (n < 60 ? fill(t.minutes, { n }) : fill(t.hours, { n: n % 60 === 0 ? n / 60 : (n / 60).toFixed(1) }));
-  const perDay = remindersPerDay(s, windowLength(s.from, s.to));
   const [restoring, setRestoring] = useState(false);
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
+  // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
+  const perDay = strip.stars.length;
   const sendFeedback = () => {
     const url = feedbackMailto(FEEDBACK_EMAIL, { version: APP_VERSION, platform: Platform.OS, osVersion: String(Platform.Version), language: s.language });
     // No email app on the phone: nothing to open, and nothing is lost.
