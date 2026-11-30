@@ -8,8 +8,6 @@ export interface Theme {
   text: string;
   muted: string;
   line: string;
-  accent: string;
-  onAccent: string;
   soft: string;
   scrim: string;
   sky: string;
@@ -46,8 +44,6 @@ export const light: Theme = {
   text: '#15212B',
   muted: '#4B5965',
   line: '#D2DCDA',
-  accent: '#0F6F75',
-  onAccent: '#FFFFFF',
   soft: '#E0E7E5',
   scrim: 'rgba(20, 22, 30, 0.45)',
   sky: '#101A33',
@@ -76,8 +72,6 @@ export const dark: Theme = {
   text: '#E6EEEC',
   muted: '#9DACB2',
   line: '#26343C',
-  accent: '#6CCFD1',
-  onAccent: '#0D1519',
   soft: '#1C2A32',
   scrim: 'rgba(0, 0, 0, 0.6)',
   sky: '#070C1C',

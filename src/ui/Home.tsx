@@ -401,6 +401,4 @@ const styles = StyleSheet.create({
   freshTag: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden', marginBottom: 6 },
   pointText: { fontSize: 17, lineHeight: 24 },
   tag: { fontSize: 13, marginTop: 4 },
-  days: { fontSize: 16, fontWeight: '700', minWidth: 64, textAlign: 'center' },
-  footer: { marginTop: 18, gap: 8 },
 });
