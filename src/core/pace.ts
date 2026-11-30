@@ -6,7 +6,6 @@
 import type { Category, Pace, Point } from './types';
 
 export const PACES: Record<Category, readonly Pace[]> = { daily: ['every', 'often', 'normal'], long_term: ['often', 'normal', 'rarely'] };
-export const DEFAULT_PACE: Pace = 'normal';
 /** At most this many Daily points can be in every reminder, so at least one place keeps rotating. */
 export const MAX_EVERY = 2;
 /** Shares of the rotating places. `every` points are not rotated; a share is kept for safety. */

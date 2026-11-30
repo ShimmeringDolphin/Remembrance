@@ -125,9 +125,6 @@ export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void
 const styles = StyleSheet.create({
   pinned: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
   wrap: { paddingHorizontal: 16, paddingTop: 8, gap: 14, paddingBottom: 48 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 22, fontWeight: '700', flexShrink: 1 },
-  spacer: { flex: 1 },
   q: { fontSize: 17, fontWeight: '700', lineHeight: 24 },
   a: { fontSize: 16, lineHeight: 24 },
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },

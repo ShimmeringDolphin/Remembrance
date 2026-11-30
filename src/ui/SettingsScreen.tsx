@@ -8,8 +8,8 @@ import { FEEDBACK_EMAIL, SURVEY_URL } from '../config';
 import { dayStrip } from '../core/dayline';
 import { feedbackMailto } from '../core/feedback';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
-import { EVERY_CHOICES, remindersPerDay } from '../core/settings';
-import { shiftTime, windowLength } from '../core/time';
+import { EVERY_CHOICES } from '../core/settings';
+import { shiftTime } from '../core/time';
 import type { Language, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
@@ -70,9 +70,10 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
     if (next !== s[key === 'from' ? 'to' : 'from']) set({ [key]: next });
   };
   const everyLabel = (n: number) => (n < 60 ? fill(t.minutes, { n }) : fill(t.hours, { n: n % 60 === 0 ? n / 60 : (n / 60).toFixed(1) }));
-  const perDay = remindersPerDay(s, windowLength(s.from, s.to));
   const [restoring, setRestoring] = useState(false);
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
+  // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
+  const perDay = strip.stars.length;
   const sendFeedback = () => {
     const url = feedbackMailto(FEEDBACK_EMAIL, { version: APP_VERSION, platform: Platform.OS, osVersion: String(Platform.Version), language: s.language });
     // No email app on the phone: nothing to open, and nothing is lost.
@@ -246,21 +247,16 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
 const styles = StyleSheet.create({
   pinned: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
   wrap: { paddingHorizontal: 16, paddingTop: 8, gap: 14, paddingBottom: 48 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  spacer: { flex: 1 },
-  title: { fontSize: 24, fontWeight: '700' },
   block: { gap: 8 },
   card: { borderRadius: 16, padding: 16, gap: 12 },
   section: { fontSize: 18, fontWeight: '700' },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  big: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   stepperCol: { gap: 4 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   quietRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   stepLabel: { fontSize: 15 },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   roundText: { fontSize: 22, fontWeight: '600', lineHeight: 26 },
-  time: { fontSize: 20, fontWeight: '600', minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
   label: { fontSize: 16, fontWeight: '600' },
   hint: { fontSize: 14, lineHeight: 20 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
