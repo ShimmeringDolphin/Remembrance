@@ -3,6 +3,7 @@
 import * as Speech from 'expo-speech';
 
 import { englishWithNeighbour, playRuns, scriptRuns } from '../core/script';
+import { guardSpeech, maxSpeechMs, START_SPEECH_MS } from '../core/speechGuard';
 import { pickVoice, type VoiceInfo } from '../core/voicePick';
 import type { Language, Point } from '../core/types';
 import { playRecording, stopRecordingPlayback } from './ownVoice';
@@ -38,7 +39,12 @@ export function speakAll(texts: readonly string[], language: Language, onEnd?: (
       if (!alive() || k >= texts.length) return onEnd?.();
       playRuns(
         englishInIndian ? englishWithNeighbour(scriptRuns(texts[k], language)) : scriptRuns(texts[k], language),
-        (run, done) => Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onDone: done, onStopped: done, onError: done }),
+        (run, done) => {
+          // If Android closed the phone's speech engine and this app lost its link, the library never says "done";
+          // the guard then ends the part itself, so a card is never held up for ever.
+          const g = guardSpeech(done, START_SPEECH_MS, maxSpeechMs(run.text.length));
+          Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onStart: g.started, onDone: g.finish, onStopped: g.finish, onError: g.finish });
+        },
         alive,
         () => (gapMs > 0 && k + 1 < texts.length ? void setTimeout(() => playText(k + 1), gapMs) : playText(k + 1)),
       );
