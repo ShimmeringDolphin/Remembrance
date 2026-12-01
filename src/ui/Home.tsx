@@ -40,6 +40,7 @@ interface Props {
   onOpen: (id: string) => void;
   onSettings: () => void;
   onHelp: () => void;
+  onAbout: () => void;
   onSky: () => void;
   onAsleep: (asleep: boolean) => void;
   /** What reminders are doing right now, for the line under the buttons. */
@@ -149,6 +150,7 @@ export function Home(props: Props) {
           items={[
             { label: t.help, run: props.onHelp },
             { label: t.settings, run: props.onSettings },
+            { label: t.aboutTitle, run: props.onAbout },
           ]}
         />
         </View>

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { isWebLink, pendingAbout } from './about.ts';
+import { PENDING } from '../config.ts';
+import { LIBRARY_LICENCES } from '../licenceList.ts';
+
+test('pending About items are listed by name until they are filled in', () => {
+  const info = { privacyPolicy: 'https://example.org/privacy', madeBy: PENDING, translationReview: PENDING };
+  assert.deepEqual(pendingAbout(info), ['madeBy', 'translationReview']);
+  assert.deepEqual(pendingAbout({ privacyPolicy: 'a', madeBy: 'b', translationReview: 'c' }), []);
+});
+
+test('only an https link becomes a button', () => {
+  assert.equal(isWebLink('https://example.org/privacy'), true);
+  assert.equal(isWebLink('http://example.org'), false);
+  assert.equal(isWebLink(PENDING), false);
+  assert.equal(isWebLink('javascript:alert(1)'), false);
+});
+
+test('the placeholder is the one marker the owner asked for, so one search finds it', () => {
+  assert.equal(PENDING, 'XYABCD');
+});
+
+test('the library licence list covers every direct dependency, at the version in package.json order', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  const wanted = Object.keys(pkg.dependencies).filter((n) => !n.startsWith('@expo-google-fonts/')).sort();
+  assert.deepEqual(LIBRARY_LICENCES.map((l) => l.name), wanted);
+  assert.ok(LIBRARY_LICENCES.every((l) => l.licence !== '' && l.version !== ''));
+});
