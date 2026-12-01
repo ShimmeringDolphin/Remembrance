@@ -33,8 +33,10 @@ export function OverflowMenu(props: { label: string; theme: Theme; items: { labe
       </Pressable>
       <Modal visible={!!at} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
         <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={props.label} accessibilityRole="button">
+          {/* A light dimming of the page behind, so the list stands out from it. */}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim, opacity: 0.5 }]} />
           <View
-            style={[styles.panel, { top: at?.top ?? 0, right: at?.right ?? 12, backgroundColor: theme.surface, borderColor: theme.line }]}
+            style={[styles.panel, { top: at?.top ?? 0, right: at?.right ?? 12, backgroundColor: theme.surface }]}
           >
             {props.items.map((item) => (
               <Pressable
@@ -45,7 +47,7 @@ export function OverflowMenu(props: { label: string; theme: Theme; items: { labe
                   close();
                   item.run();
                 }}
-                style={styles.item}
+                style={({ pressed }) => [styles.item, pressed && { backgroundColor: theme.soft }]}
               >
                 <Text style={[styles.itemText, { color: theme.text }]}>{item.label}</Text>
               </Pressable>
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
   button: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   dots: { fontSize: 26, fontWeight: '700', lineHeight: 30 },
   backdrop: { flex: 1 },
-  panel: { position: 'absolute', minWidth: 180, borderWidth: 1, borderRadius: 12, paddingVertical: 4, elevation: 6, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+  panel: { position: 'absolute', minWidth: 200, borderRadius: 14, paddingVertical: 6, overflow: 'hidden', elevation: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 2 } },
   item: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
   itemText: { fontSize: 17 },
 });
