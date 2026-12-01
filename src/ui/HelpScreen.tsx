@@ -4,6 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from './AppText';
 
 import type { Strings } from '../i18n/strings';
+import { FONT_CREDITS, OFL_TEXT } from '../licences';
 import { openAppSettings, openBatterySettings, openSpeechSettings, openVoiceDownload } from '../notify/phoneSettings';
 import type { Theme } from '../theme/calmStudy';
 import { OverflowMenu } from './OverflowMenu';
@@ -81,6 +82,7 @@ function Answer(props: { text: string; theme: Theme; t: Strings }) {
 export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings') => void; onTipsAgain: () => void }) {
   const { t, theme } = props;
   const android = Platform.OS === 'android';
+  const [licences, setLicences] = useState(false);
   const items: { q: string; a: string; actions?: { label: string; run: () => void }[] }[] = [
     ...(android ? [{ q: t.q1, a: t.a1, actions: [{ label: t.openBattery, run: () => void openBatterySettings() }] }] : []),
     { q: t.q2, a: t.a2, actions: [{ label: t.openNotifications, run: () => void openAppSettings() }] },
@@ -117,6 +119,15 @@ export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void
         </Card>
       ))}
       <Button label={t.tipsAgain} theme={theme} kind="plain" onPress={props.onTipsAgain} />
+      <Button label={licences ? t.seeLess : t.licencesTitle} theme={theme} kind="plain" onPress={() => setLicences((v) => !v)} />
+      {licences && (
+        <Card theme={theme}>
+          <Text accessibilityRole="header" style={[styles.q, { color: theme.text }]}>{t.licencesTitle}</Text>
+          <Text style={[styles.a, { color: theme.muted }]}>{t.licencesIntro}</Text>
+          {FONT_CREDITS.map((c) => <Text key={c} selectable style={[styles.small, { color: theme.muted }]}>{c}</Text>)}
+          <Text selectable style={[styles.small, { color: theme.muted }]}>{OFL_TEXT}</Text>
+        </Card>
+      )}
       </ScrollView>
     </View>
   );
@@ -127,6 +138,7 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 8, gap: 14, paddingBottom: 48 },
   q: { fontSize: 17, fontWeight: '700', lineHeight: 24 },
   a: { fontSize: 16, lineHeight: 24 },
+  small: { fontSize: 13, lineHeight: 19 },
   measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
   more: { alignSelf: 'flex-start', paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
   moreText: { fontSize: 15, fontWeight: '700' },

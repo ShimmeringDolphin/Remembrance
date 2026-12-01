@@ -144,3 +144,7 @@ The app asks for notifications, start after reboot, vibrate, the microphone (onl
 ## Speech safety net
 
 If Android closes the phone's speech engine and the app loses its link, the speech library neither starts nor reports an error, and a card waiting for the voice would be stuck (Next and Done stay locked). Each spoken part therefore has a guard (`src/core/speechGuard.ts`): if the voice has not started in 5 seconds, or has not finished in 6 seconds plus a quarter second per character (at most a minute), the part counts as finished. Reconnecting the engine is not possible from the app; reopening the app does it, and the card's existing note says so.
+
+## Font licences and tip cards
+
+Help ends with a "Font licences" button that opens a card with the copyright lines of Baloo 2, Baloo Bhai 2, Hind and Hind Vadodara and the full SIL Open Font License 1.1 text, as that licence asks when fonts travel with an app (`src/licences.ts`, copied unchanged from the font packages and kept in English; only the button and intro are translated, and need native review). First-run tip cards have no border, like the other cards; OK is the ink main button and Skip tips the quiet one.
