@@ -78,7 +78,7 @@ function Answer(props: { text: string; theme: Theme; t: Strings }) {
   );
 }
 
-export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings') => void; onTipsAgain: () => void }) {
+export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings' | 'about') => void; onTipsAgain: () => void }) {
   const { t, theme } = props;
   const android = Platform.OS === 'android';
   const items: { q: string; a: string; actions?: { label: string; run: () => void }[] }[] = [
@@ -105,7 +105,7 @@ export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void
           onBack={props.onBack}
           color={theme.text}
           titleColor={theme.text}
-          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.settings, run: () => props.onGo('settings') }]} />}
+          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.settings, run: () => props.onGo('settings') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
         />
       </View>
       <ScrollView contentContainerStyle={styles.wrap}>

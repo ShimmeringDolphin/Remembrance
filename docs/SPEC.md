@@ -144,3 +144,11 @@ The app asks for notifications, start after reboot, vibrate, the microphone (onl
 ## Speech safety net
 
 If Android closes the phone's speech engine and the app loses its link, the speech library neither starts nor reports an error, and a card waiting for the voice would be stuck (Next and Done stay locked). Each spoken part therefore has a guard (`src/core/speechGuard.ts`): if the voice has not started in 5 seconds, or has not finished in 6 seconds plus a quarter second per character (at most a minute), the part counts as finished. Reconnecting the engine is not possible from the app; reopening the app does it, and the card's existing note says so.
+
+## About page
+
+Reached from a button at the bottom of Settings and from the ⋮ menu on Home, Help and Settings; Back (on screen or the phone's) returns to Settings. It shows the name, version, one line on what the app is, "Your points stay on this phone... No account, no ads, no tracking.", "Made by", "Hindi and Gujarati reviewed by" and the privacy policy, then the feedback button (moved here from Settings, with the survey row when `SURVEY_URL` is set), and two expandable cards: **Font licences** (the copyright lines for Baloo 2, Baloo Bhai 2, Hind and Hind Vadodara and the full SIL Open Font License 1.1, `src/licences.ts`, copied unchanged and kept in English) and **Library licences** (name, version, licence and copyright line of every direct dependency, generated into `src/licenceList.ts` by `npm run licences`; a test fails when the list is out of date).
+
+Items not known yet show the placeholder `XYABCD` (`PENDING` in `src/config.ts`: `MADE_BY`, `TRANSLATION_REVIEW`, `PRIVACY_POLICY`). The privacy policy becomes a button once its value is an https link. `pendingAbout` (`src/core/about.ts`) lists what is still open; check it before a release, next to the feedback email. First-run tip cards have no border, like the other cards; OK is the ink main button and Skip tips the quiet one.
+
+The ⋮ list has a solid raised surface (white in light mode, a lighter blue-grey in dark mode), no border, a strong shadow and a light dimming of the page behind it, so it stands out in light and dark; a pressed row is shaded.

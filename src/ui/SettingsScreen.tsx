@@ -1,12 +1,10 @@
 // Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
-import { FEEDBACK_EMAIL, SURVEY_URL } from '../config';
 import { dayStrip } from '../core/dayline';
-import { feedbackMailto } from '../core/feedback';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
 import { EVERY_CHOICES } from '../core/settings';
 import { shiftTime } from '../core/time';
@@ -61,7 +59,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
   );
 }
 
-export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome> }) {
+export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome> }) {
   const { t, theme, settings: s, onChange } = props;
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // From and until can never meet: an empty window would quietly stop every reminder.
@@ -74,11 +72,6 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
   // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
   const perDay = strip.stars.length;
-  const sendFeedback = () => {
-    const url = feedbackMailto(FEEDBACK_EMAIL, { version: APP_VERSION, platform: Platform.OS, osVersion: String(Platform.Version), language: s.language });
-    // No email app on the phone: nothing to open, and nothing is lost.
-    Linking.openURL(url).catch(() => undefined);
-  };
   const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
   const section = (title: string, children: ReactNode) => (
@@ -143,7 +136,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           onBack={props.onBack}
           color={theme.text}
           titleColor={theme.text}
-          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.help, run: () => props.onGo('help') }]} />}
+          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.help, run: () => props.onGo('help') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
         />
       </View>
       <ScrollView contentContainerStyle={styles.wrap}>
@@ -225,17 +218,9 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
         </>,
       )}
 
-      {section(
-        t.sectionFeedback,
-        <>
-          <Button label={t.sendFeedback} theme={theme} kind="plain" onPress={sendFeedback} />
-          <Text style={[styles.hint, { color: theme.muted }]}>{t.feedbackHint}</Text>
-          {SURVEY_URL !== '' && <Button label={t.takeSurvey} theme={theme} kind="plain" onPress={() => void Linking.openURL(SURVEY_URL).catch(() => undefined)} />}
-        </>,
-      )}
-
       {props.testing && <TestPanel t={t} theme={theme} asleep={s.asleep} onSamples={props.onSamples} />}
 
+      <Button label={t.aboutTitle} theme={theme} kind="plain" onPress={() => props.onGo('about')} />
       <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{t.storedNote} {t.noTracking}</Text>
       <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{fill(t.versionLabel, { v: APP_VERSION })}</Text>
       <RestoreSheet visible={restoring} t={t} theme={theme} onRestore={props.onRestore} onClose={() => setRestoring(false)} />
