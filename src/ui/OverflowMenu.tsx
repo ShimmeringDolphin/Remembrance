@@ -36,7 +36,7 @@ export function OverflowMenu(props: { label: string; theme: Theme; items: { labe
           {/* A light dimming of the page behind, so the list stands out from it. */}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim, opacity: 0.5 }]} />
           <View
-            style={[styles.panel, { top: at?.top ?? 0, right: at?.right ?? 12, backgroundColor: theme.surface }]}
+            style={[styles.panel, { top: at?.top ?? 0, right: at?.right ?? 12, backgroundColor: theme.raised }]}
           >
             {props.items.map((item) => (
               <Pressable
