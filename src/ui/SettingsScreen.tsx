@@ -7,6 +7,7 @@ import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
 import { EVERY_CHOICES } from '../core/settings';
+import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
 import type { Language, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
@@ -186,6 +187,13 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
             ))}
           </View>
           <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.perDay, { n: perDay, from: s.mode === 'button' ? '00:00' : s.from, to: s.mode === 'button' ? '24:00' : s.to })}</Text>
+          <Text style={[styles.hint, { color: theme.text }]}>{t.handfulLabel}</Text>
+          <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.handfulLabel}>
+            {HANDFUL_CHOICES.map((n) => (
+              <Choice key={n} label={String(n)} selected={s.handful === n} theme={theme} onPress={() => set({ handful: n })} />
+            ))}
+          </View>
+          <Text style={[styles.hint, { color: theme.muted }]}>{t.handfulHint}</Text>
           {s.every <= 30 && <Text style={[styles.hint, { color: theme.muted }]}>{t.openDaily}</Text>}
           {s.mode === 'hours' && toggle(t.morningPromptLabel, t.morningPromptHint, s.morningPrompt, (v) => set({ morningPrompt: v }))}
         </>,

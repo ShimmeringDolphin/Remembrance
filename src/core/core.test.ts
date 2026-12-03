@@ -42,7 +42,7 @@ test('times parse, format, shift across midnight and measure windows', () => {
 });
 
 test('defaults are hourly 07:00 to 22:00, awake, not private, not read aloud, silent', () => {
-  assert.deepEqual(defaultSettings('hi'), { from: '07:00', to: '22:00', every: 60, asleep: false, mode: 'hours', quiet: [], privateMode: false, language: 'hi', readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true });
+  assert.deepEqual(defaultSettings('hi'), { from: '07:00', to: '22:00', every: 60, asleep: false, mode: 'hours', quiet: [], privateMode: false, language: 'hi', readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true, handful: 3 });
   assert.equal(mergeSettings({ sound: true }, 'en').sound, true);
   assert.equal(mergeSettings({ sound: 'yes' }, 'en').sound, false);
 });
@@ -429,4 +429,39 @@ test('the sky joins stars of the same category in age order', () => {
   const pts = [mk('a', 'daily', '2026-01-01'), mk('b', 'long_term', '2026-01-02'), mk('c', 'daily', '2026-01-03')];
   const threads = skyThreads(layoutSky(pts), pts);
   assert.deepEqual(threads, [{ category: 'daily', ids: ['a', 'c'] }]);
+});
+
+test('Points per reminder: 3, 4 or 5 per reminder, fewer when there are fewer points', () => {
+  const pts = Array.from({ length: 12 }, (_, i) => point(`d${i}`));
+  for (const n of [3, 4, 5] as const) {
+    const st = { ...settings, handful: n };
+    const slots = fillTimes(planTimes(st, at(5, 0), 60), pts, st);
+    assert.ok(slots.length > 0);
+    for (const s of slots) {
+      assert.equal(s.pointIds.length, n);
+      assert.equal(new Set(s.pointIds).size, n, 'a point twice in one reminder');
+    }
+    const seen = new Set(slots.flatMap((s) => s.pointIds));
+    assert.equal(seen.size, 12, 'every point gets a turn');
+  }
+  const few = { ...settings, handful: 5 as const };
+  const two = fillTimes(planTimes(few, at(5, 0), 10), pts.slice(0, 2), few);
+  assert.ok(two.every((s) => s.pointIds.length === 2));
+});
+
+test('Points per reminder: a bigger handful gives rotating Daily points more turns', () => {
+  const pts = [...Array.from({ length: 3 }, (_, i) => ({ ...point(`e${i}`), pace: 'every' as const })), ...Array.from({ length: 6 }, (_, i) => point(`n${i}`))];
+  const turnsOfNormal = (n: 3 | 4 | 5) => {
+    const st = { ...settings, handful: n };
+    const slots = fillTimes(planTimes(st, at(5, 0), 60), pts, st);
+    return slots.reduce((a, s) => a + s.pointIds.filter((id) => id.startsWith('n')).length, 0);
+  };
+  assert.ok(turnsOfNormal(4) > turnsOfNormal(3) && turnsOfNormal(5) > turnsOfNormal(4));
+});
+
+test('handful defaults to 3 and only 3, 4 or 5 are kept', () => {
+  assert.equal(mergeSettings({}, 'en').handful, 3);
+  assert.equal(mergeSettings({ handful: 5 }, 'en').handful, 5);
+  assert.equal(mergeSettings({ handful: 7 }, 'en').handful, 3);
+  assert.equal(mergeSettings({ handful: '4' }, 'en').handful, 3);
 });

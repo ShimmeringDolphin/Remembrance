@@ -9,7 +9,7 @@ export const DEFAULT_EVERY = 60;
 const OLD_PACE: Record<string, number> = { often: 30, regular: 60, gentle: 120 };
 
 export function defaultSettings(language: Language): Settings {
-  return { from: '07:00', to: '22:00', every: DEFAULT_EVERY, asleep: false, mode: 'hours', quiet: [], privateMode: false, language, readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true };
+  return { from: '07:00', to: '22:00', every: DEFAULT_EVERY, asleep: false, mode: 'hours', quiet: [], privateMode: false, language, readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true, handful: 3 };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -43,5 +43,6 @@ export function mergeSettings(stored: unknown, language: Language): Settings {
     asleepSince: asleep && isStamp(s.asleepSince) ? s.asleepSince : null,
     session: asleep ? null : mergeSession(s.session),
     morningPrompt: typeof s.morningPrompt === 'boolean' ? s.morningPrompt : base.morningPrompt,
+    handful: s.handful === 3 || s.handful === 4 || s.handful === 5 ? s.handful : base.handful,
   };
 }

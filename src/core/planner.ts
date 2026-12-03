@@ -16,8 +16,9 @@ export const MAX_BOOKED_ANDROID = 120;
 export const DAYS_AHEAD = 14;
 /** Reminders move by up to this many minutes so they do not feel like a clock. */
 export const JITTER_MINUTES = 2;
-/** Points shown in one reminder. */
+/** Points shown in one reminder: the default, and the choices the user has. */
 export const HANDFUL = 3;
+export const HANDFUL_CHOICES = [3, 4, 5] as const;
 /** A Long-term point joins every this-many reminders (when there are Daily points too). */
 export const LONG_TERM_EVERY = 3;
 
@@ -95,6 +96,7 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
   const all = points.filter((p) => !p.archived).sort(byAge);
   if (all.length === 0) return [];
   const turn = turnCounter(settings);
+  const size = settings.handful;
   // Turn cycles only change when a point expires, so build each one once.
   const cycles = new Map<string, Point[][]>();
   const cycle = (list: Point[], size: number) => {
@@ -114,11 +116,11 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
     const n = turn(at);
     let pointIds: string[];
     if (daily.length === 0) {
-      pointIds = ids(cycle(longTerm, HANDFUL), n, HANDFUL);
+      pointIds = ids(cycle(longTerm, size), n, size);
     } else {
       // Each point's pace decides its share of the turns (see pace.ts).
       const withLongTerm = longTerm.length > 0 && n % LONG_TERM_EVERY === 0;
-      const room = withLongTerm ? HANDFUL - 1 : HANDFUL;
+      const room = withLongTerm ? size - 1 : size;
       // "Every reminder" points first, then the rotating ones in the places left.
       const { every, rotating } = splitDaily(daily);
       pointIds = every.slice(0, room).map((p) => p.id);
@@ -128,7 +130,7 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
         // them. The stream position counts the places all earlier reminders had, so places lost
         // to a Long-term point never skip the same Daily point twice.
         const stream = cycle(rotating, 1).map((w) => w[0]);
-        const base = HANDFUL - every.length;
+        const base = size - every.length;
         const start = n * base - (longTerm.length > 0 ? Math.ceil(n / LONG_TERM_EVERY) : 0);
         for (let k = 0; k < left; k++) {
           const id = stream[(((start + k) % stream.length) + stream.length) % stream.length].id;
