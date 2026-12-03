@@ -129,8 +129,8 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
         // The rotating points form one stream of turns; each reminder takes the next `left` of
         // them. The stream position counts the places all earlier reminders had, so places lost
         // to a Long-term point never skip the same Daily point twice.
-        const stream = cycle(rotating, 1).map((w) => w[0]);
         const base = size - every.length;
+        const stream = cycle(rotating, Math.min(base, rotating.length)).flat();
         const start = n * base - (longTerm.length > 0 ? Math.ceil(n / LONG_TERM_EVERY) : 0);
         // A turn for a point the reminder already holds is skipped, so the reminder fills up
         // whenever there are enough different points (the stream can repeat a point twice in a row).
