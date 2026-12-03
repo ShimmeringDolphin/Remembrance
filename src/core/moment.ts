@@ -102,6 +102,3 @@ export function olderShown(shown: readonly { id: string; data: unknown }[]): str
   const newest = reminders.reduce((a, b) => (due(b.data) > due(a.data) ? b : a));
   return reminders.filter((n) => n !== newest).map((n) => n.id);
 }
-
-/** Side of the little sky on the end page: up to 300, but never more than a third of the screen's height, so a long list still fits below it. */
-export const endSkySide = (screenWidth: number, screenHeight: number): number => Math.max(120, Math.min(screenWidth - 48, 300, screenHeight * 0.33));
