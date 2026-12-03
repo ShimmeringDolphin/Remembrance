@@ -142,7 +142,23 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
           }
         }
       }
-      if (withLongTerm) pointIds.push(...ids(cycle(longTerm, 1), Math.floor(n / LONG_TERM_EVERY), 1));
+      // Long-term points take the place kept for them (every 3rd reminder) and any place the Daily
+      // points leave free, in their own turn order. Daily places per reminder are known from the
+      // number of Daily points, so the position in the Long-term turns follows from the turn counter.
+      if (longTerm.length > 0) {
+        const dailyHere = (lt: number) => Math.min(size - lt, daily.length);
+        const whenLong = Math.ceil(n / LONG_TERM_EVERY);
+        const used = whenLong * (size - dailyHere(1)) + (n - whenLong) * (size - dailyHere(0));
+        const stream = cycle(longTerm, Math.min(size, longTerm.length)).flat();
+        const places = size - pointIds.length;
+        for (let k = 0, taken = 0; taken < places && k < stream.length; k++) {
+          const id = stream[(((used + k) % stream.length) + stream.length) % stream.length].id;
+          if (!pointIds.includes(id)) {
+            pointIds.push(id);
+            taken++;
+          }
+        }
+      }
     }
     out.push({ at, pointIds });
   }
