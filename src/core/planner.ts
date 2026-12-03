@@ -132,9 +132,14 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
         const stream = cycle(rotating, 1).map((w) => w[0]);
         const base = size - every.length;
         const start = n * base - (longTerm.length > 0 ? Math.ceil(n / LONG_TERM_EVERY) : 0);
-        for (let k = 0; k < left; k++) {
+        // A turn for a point the reminder already holds is skipped, so the reminder fills up
+        // whenever there are enough different points (the stream can repeat a point twice in a row).
+        for (let k = 0, taken = 0; taken < left && k < stream.length; k++) {
           const id = stream[(((start + k) % stream.length) + stream.length) % stream.length].id;
-          if (!pointIds.includes(id)) pointIds.push(id);
+          if (!pointIds.includes(id)) {
+            pointIds.push(id);
+            taken++;
+          }
         }
       }
       if (withLongTerm) pointIds.push(...ids(cycle(longTerm, 1), Math.floor(n / LONG_TERM_EVERY), 1));

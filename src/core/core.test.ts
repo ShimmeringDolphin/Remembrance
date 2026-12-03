@@ -465,3 +465,22 @@ test('handful defaults to 3 and only 3, 4 or 5 are kept', () => {
   assert.equal(mergeSettings({ handful: 7 }, 'en').handful, 3);
   assert.equal(mergeSettings({ handful: '4' }, 'en').handful, 3);
 });
+
+test('a reminder is always full when there are enough different Daily points, even when turns repeat a point', () => {
+  const pts = [
+    ...Array.from({ length: 2 }, (_, i) => ({ ...point(`o${i}`), pace: 'often' as const })),
+    ...Array.from({ length: 2 }, (_, i) => point(`n${i}`)),
+  ];
+  for (const n of [3, 4] as const) {
+    const st = { ...settings, handful: n };
+    const slots = fillTimes(planTimes(st, at(5, 0), 120), pts, st);
+    for (const s of slots) {
+      assert.equal(s.pointIds.length, n, `handful ${n}`);
+      assert.equal(new Set(s.pointIds).size, n);
+    }
+  }
+  // A mix of Every and rotating points, with Long-term too.
+  const mix = [{ ...point('e1'), pace: 'every' as const }, ...pts, { ...point('l1'), category: 'long_term' as const }, { ...point('l2'), category: 'long_term' as const }];
+  const st = { ...settings, handful: 5 as const };
+  for (const s of fillTimes(planTimes(st, at(5, 0), 120), mix, st)) assert.equal(s.pointIds.length, Math.min(5, mix.length), 'mixed list is full');
+});
