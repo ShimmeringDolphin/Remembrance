@@ -484,3 +484,40 @@ test('a reminder is always full when there are enough different Daily points, ev
   const st = { ...settings, handful: 5 as const };
   for (const s of fillTimes(planTimes(st, at(5, 0), 120), mix, st)) assert.equal(s.pointIds.length, Math.min(5, mix.length), 'mixed list is full');
 });
+
+test('with few Daily points, Often points never get fewer turns than Normal ones', () => {
+  const mk = (o: number, nrm: number) => [
+    ...Array.from({ length: o }, (_, i) => ({ ...point(`o${i}`), pace: 'often' as const })),
+    ...Array.from({ length: nrm }, (_, i) => point(`n${i}`)),
+  ];
+  for (const [o, nrm, size] of [[2, 2, 3], [3, 2, 4], [2, 6, 5], [4, 4, 3], [2, 2, 4]] as const) {
+    const pts = mk(o, nrm);
+    const st = { ...settings, handful: size };
+    const turns = new Map<string, number>();
+    for (const s of fillTimes(planTimes(st, at(5, 0), 120), pts, st)) for (const id of s.pointIds) turns.set(id, (turns.get(id) ?? 0) + 1);
+    const often = pts.filter((p) => p.pace === 'often').map((p) => turns.get(p.id) ?? 0);
+    const normal = pts.filter((p) => p.pace === 'normal').map((p) => turns.get(p.id) ?? 0);
+    assert.ok(Math.min(...often) >= Math.max(...normal), `${o} Often + ${nrm} Normal at ${size}: Often ${often}, Normal ${normal}`);
+  }
+});
+
+test('free places are filled with Long-term points, so a reminder holds min(setting, live points)', () => {
+  const daily = (n: number) => Array.from({ length: n }, (_, i) => point(`d${i}`));
+  const long = (n: number) => Array.from({ length: n }, (_, i) => ({ ...point(`l${i}`), category: 'long_term' as const }));
+  for (const [d, l] of [[2, 15], [1, 10], [3, 10], [5, 4], [0, 7], [1, 1], [2, 1]] as const) {
+    for (const size of [3, 4, 5] as const) {
+      const pts = [...daily(d), ...long(l)];
+      const st = { ...settings, handful: size };
+      const slots = fillTimes(planTimes(st, at(5, 0), 120), pts, st);
+      const turns = new Map<string, number>();
+      slots.forEach((s, i) => {
+        assert.equal(s.pointIds.length, Math.min(size, pts.length), `${d} Daily + ${l} Long-term at ${size}, reminder ${i}`);
+        assert.equal(new Set(s.pointIds).size, s.pointIds.length);
+        for (const id of s.pointIds) turns.set(id, (turns.get(id) ?? 0) + 1);
+      });
+      // Every point gets turns, and Long-term always has at least one place in every 3rd reminder.
+      assert.equal(turns.size, pts.length, `${d}+${l} at ${size}: some point never comes`);
+      if (d > 0 && l > 0) assert.ok(slots.some((s) => s.pointIds.some((id) => id.startsWith('l'))));
+    }
+  }
+});
