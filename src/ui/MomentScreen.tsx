@@ -1,12 +1,12 @@
 // A moment: the points of one reminder, one at a time, in their category's colour.
 // Nothing to mark or answer. The last view shows those points' stars growing a little.
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PointText, Text } from './AppText';
 
 import { lastDayOf, sameDay } from '../core/expiry';
-import { starGrowth } from '../core/moment';
+import { endSkySide, starGrowth } from '../core/moment';
 import { layoutSky } from '../core/sky';
 import type { Language, Point } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
@@ -34,6 +34,15 @@ export function MomentScreen(props: Props) {
   const done = i >= moment.length;
   const p = moment[Math.min(i, moment.length - 1)];
   const last = i === moment.length - 1;
+  // The phone's Back leaves the moment (the same as Done) instead of leaving the app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      stopAll();
+      props.onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [props.onClose]);
   // Next and Done wait a few seconds on every point, so no point is skipped before it is read.
   // One timeout per point, cleared when the point changes or the screen closes.
   const [ready, setReady] = useState(false);
@@ -194,8 +203,8 @@ export function MomentScreen(props: Props) {
 /** The end of a moment: every star, with this moment's stars growing from their old size. */
 function Grew(props: Props) {
   const { t, theme, moment, allPoints } = props;
-  const { width } = useWindowDimensions();
-  const side = Math.min(width - 48, 300);
+  const { width, height } = useWindowDimensions();
+  const side = endSkySide(width, height);
   const grow = useRef(new Animated.Value(0)).current;
   const ids = new Set(moment.map((m) => m.id));
   useEffect(() => {
@@ -218,6 +227,8 @@ function Grew(props: Props) {
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.background, alignItems: 'center' }]}>
+      {/* The title, sky and list scroll; Done stays pinned below them, so a long list can never push it off the screen. */}
+      <ScrollView style={styles.grewScroll} contentContainerStyle={styles.grewContent}>
       <Text accessibilityRole="header" style={[styles.grewTitle, { color: theme.text }]}>{title}</Text>
       <View style={{ width: side, height: side, backgroundColor: theme.sky, borderRadius: 20 }}>
         {stars.map((s) => {
@@ -251,10 +262,11 @@ function Grew(props: Props) {
         {moment.map((m) => (
           <View key={m.id} style={[styles.listRow, { backgroundColor: theme.surface }]}>
             <Star radius={7} color={tint(theme, m.category)} />
-            <PointText style={[styles.listText, { color: theme.text }]}>{m.private ? t.privatePoint : m.text}</PointText>
+            <PointText numberOfLines={2} ellipsizeMode="tail" style={[styles.listText, { color: theme.text }]}>{m.private ? t.privatePoint : m.text}</PointText>
           </View>
         ))}
       </View>
+      </ScrollView>
       <Pressable accessibilityRole="button" accessibilityLabel={t.done} onPress={props.onClose} style={[styles.btn, styles.back, { backgroundColor: theme.button, borderColor: theme.button }]}>
         <Text style={[styles.btnText, { color: theme.onButton }]}>{t.done}</Text>
       </Pressable>
@@ -284,7 +296,9 @@ const styles = StyleSheet.create({
   small: { fontSize: 13, textAlign: 'center', opacity: 0.7 },
   grewTitle: { fontSize: 24, fontWeight: '700', marginTop: 12, textAlign: 'center' },
   star: { position: 'absolute' },
-  back: { flex: 0, alignSelf: 'stretch', marginTop: 'auto' },
+  back: { flex: 0, alignSelf: 'stretch' },
+  grewScroll: { alignSelf: 'stretch', flex: 1 },
+  grewContent: { alignItems: 'center', gap: 14, paddingBottom: 8 },
   list: { alignSelf: 'stretch', gap: 6 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   listText: { flex: 1, fontSize: 15 },

@@ -13,7 +13,7 @@ import { addQuiet, inQuiet, MAX_QUIET, removeQuiet, setQuiet } from './quiet.ts'
 import { isPace, paceFor, paceWindows } from './pace.ts';
 import { listenSteps } from './moment.ts';
 import { widgetSlot } from './widget.ts';
-import { freshIds, listenQueue, momentPoints, shownFor, starGrowth } from './moment.ts';
+import { endSkySide, freshIds, listenQueue, momentPoints, shownFor, starGrowth } from './moment.ts';
 import type { Point, Settings } from './types.ts';
 
 const settings: Settings = defaultSettings('en');
@@ -429,4 +429,11 @@ test('the sky joins stars of the same category in age order', () => {
   const pts = [mk('a', 'daily', '2026-01-01'), mk('b', 'long_term', '2026-01-02'), mk('c', 'daily', '2026-01-03')];
   const threads = skyThreads(layoutSky(pts), pts);
   assert.deepEqual(threads, [{ category: 'daily', ids: ['a', 'c'] }]);
+});
+
+test('the end page sky is at most 300, and shrinks on a short screen so a long list still fits', () => {
+  assert.equal(endSkySide(412, 900), 297);
+  assert.equal(endSkySide(412, 2000), 300);
+  assert.equal(endSkySide(412, 600), 198);
+  assert.equal(endSkySide(300, 300), 120);
 });

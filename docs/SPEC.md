@@ -152,3 +152,5 @@ Reached from a button at the bottom of Settings and from the ⋮ menu on Home, H
 Items not known yet show the placeholder `XYABCD` (`PENDING` in `src/config.ts`: `MADE_BY`, `TRANSLATION_REVIEW`, `PRIVACY_POLICY`). The privacy policy becomes a button once its value is an https link. `pendingAbout` (`src/core/about.ts`) lists what is still open; check it before a release, next to the feedback email. First-run tip cards have no border, like the other cards; OK is the ink main button and Skip tips the quiet one.
 
 The ⋮ list has a solid raised surface (white in light mode, a lighter blue-grey in dark mode), no border, a strong shadow and a light dimming of the page behind it, so it stands out in light and dark; a pressed row is shaded.
+
+End of a moment with long points: the title, the little sky and the list scroll, and Done stays pinned at the bottom, so a long list can never push it off the screen. Each listed point is cut to two lines with "…" (the full text was just read on its card). The sky is at most a third of the screen's height (`endSkySide`). The phone's Back button leaves a moment like Done, instead of leaving the app.
