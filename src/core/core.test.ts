@@ -521,3 +521,15 @@ test('free places are filled with Long-term points, so a reminder holds min(sett
     }
   }
 });
+
+test('Long-term pace still shapes its turns when Daily points fill the reminder', () => {
+  const daily = Array.from({ length: 6 }, (_, i) => point(`d${i}`));
+  const long = (['often', 'normal', 'rarely'] as const).map((pace) => ({ ...point(`l-${pace}`), category: 'long_term' as const, pace }));
+  for (const size of [3, 4, 5] as const) {
+    const st = { ...settings, handful: size };
+    const turns = new Map<string, number>();
+    for (const s of fillTimes(planTimes(st, at(5, 0), 120), [...daily, ...long], st)) for (const id of s.pointIds) turns.set(id, (turns.get(id) ?? 0) + 1);
+    const [o, n, r] = ['l-often', 'l-normal', 'l-rarely'].map((id) => turns.get(id) ?? 0);
+    assert.ok(o > n && n > r, `size ${size}: Often ${o}, Normal ${n}, Rarely ${r}`);
+  }
+});

@@ -149,7 +149,10 @@ export function fillTimes(times: readonly Date[], points: readonly Point[], sett
         const dailyHere = (lt: number) => Math.min(size - lt, daily.length);
         const whenLong = Math.ceil(n / LONG_TERM_EVERY);
         const used = whenLong * (size - dailyHere(1)) + (n - whenLong) * (size - dailyHere(0));
-        const stream = cycle(longTerm, Math.min(size, longTerm.length)).flat();
+        // Windows as wide as the usual number of free places: fair shares by pace when Long-term
+        // points fill several places, and one at a time (pure pace shares) when it keeps only its own.
+        const width = Math.max(1, Math.min(size - dailyHere(0), longTerm.length));
+        const stream = cycle(longTerm, width).flat();
         const places = size - pointIds.length;
         for (let k = 0, taken = 0; taken < places && k < stream.length; k++) {
           const id = stream[(((used + k) % stream.length) + stream.length) % stream.length].id;
