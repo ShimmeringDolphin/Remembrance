@@ -19,12 +19,12 @@ function Card(props: { title: string; lines: string[]; kinds: (Category | null)[
       style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.surface as Hex, borderRadius: 24, padding: 14, flexDirection: 'column' }}
     >
       <TextWidget text={props.title} style={{ fontSize: 13, fontWeight: '700', color: c.muted as Hex, marginBottom: 6 }} />
-      {lines.slice(0, 4).map((line, i) => (
+      {lines.slice(0, 5).map((line, i) => (
         <FlexWidget key={i} style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent', marginBottom: 4 }}>
           {props.lines.length > 0 && (
             <FlexWidget style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: (props.kinds[i] ? tint(c, props.kinds[i]!) : c.thread) as Hex }} />
           )}
-          <TextWidget text={line} maxLines={2} truncate="END" style={{ fontSize: 16, color: (props.lines.length > 0 ? c.text : c.muted) as Hex }} />
+          <TextWidget text={line} maxLines={lines.length > 3 ? 1 : 2} truncate="END" style={{ fontSize: 16, color: (props.lines.length > 0 ? c.text : c.muted) as Hex }} />
         </FlexWidget>
       ))}
     </FlexWidget>

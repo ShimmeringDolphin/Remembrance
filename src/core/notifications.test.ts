@@ -8,6 +8,7 @@ import { bookedTimes } from './diagnostics.ts';
 import { bookReminders, type BookingDeps, type Reminder } from './booking.ts';
 import { arrivals, judgeTiming, LATE_MINUTES, reminderData, showTimingTip, TIP_PAUSE_DAYS, type Presented } from './lateness.ts';
 import { MAX_BOOKED, MAX_BOOKED_ANDROID } from './planner.ts';
+import { idsFromData, momentPoints } from './moment.ts';
 import { defaultSettings, EVERY_CHOICES } from './settings.ts';
 import { inQuiet } from './quiet.ts';
 import { parseTime, windowLength } from './time.ts';
@@ -400,4 +401,36 @@ test('rebooking: calls never run at the same time, and every caller waits for th
   await Promise.all([1, 2, 3, 4].map((n) => sync(n)));
   assert.equal(peak, 1);
   assert.deepEqual(order, [1, 4]);
+});
+
+test('Points per reminder: notification, stored reminders and moment all follow the setting, and a change replaces what was booked', async () => {
+  const phone = new FakePhone(Array.from({ length: 12 }, (_, i) => point(`p${i}`)));
+  const now = at(5, 9, 30);
+  const check = (n: number) => {
+    assert.ok(phone.scheduled.length > 0);
+    for (const s of phone.scheduled) {
+      assert.equal(s.pointIds.length, n, 'ids in the reminder');
+      assert.equal(s.body.split('\n').length, n, 'lines in the notification');
+      assert.ok(s.pointIds.every((id) => s.body.includes(`words of ${id}`)), 'every point is in the text');
+      // Tapping it: the moment gets exactly those points.
+      assert.equal(momentPoints(idsFromData(reminderData({ pointIds: s.pointIds, at: s.at })), phone.points).length, n);
+    }
+    assert.ok(parseBooked(phone.kvBooked).every((b) => b.pointIds.length === n), 'stored reminders');
+  };
+  for (const [from, to] of [[3, 3], [3, 5], [5, 4], [4, 3]] as const) {
+    if (from === to) {
+      await phone.run({ ...defaultSettings('en'), handful: from }, now);
+      check(from);
+    } else {
+      await phone.run({ ...defaultSettings('en'), handful: from }, now);
+      check(from);
+      const before = phone.scheduled.length;
+      await phone.run({ ...defaultSettings('en'), handful: to }, now);
+      check(to);
+      assert.equal(phone.scheduled.length, before, 'nothing left over from the old setting');
+    }
+  }
+  // Private mode: only a count, whatever the handful.
+  await phone.run({ ...defaultSettings('en'), handful: 5, privateMode: true }, now);
+  for (const s of phone.scheduled) assert.ok(!s.body.includes('words of') && s.body.includes('5'));
 });
