@@ -1,7 +1,7 @@
 // A moment: the points of one reminder, one at a time, in their category's colour.
 // Nothing to mark or answer. The last view shows those points' stars growing a little.
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PointText, Text } from './AppText';
 
@@ -34,6 +34,15 @@ export function MomentScreen(props: Props) {
   const done = i >= moment.length;
   const p = moment[Math.min(i, moment.length - 1)];
   const last = i === moment.length - 1;
+  // The phone's Back leaves the moment (the same as Done) instead of leaving the app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      stopAll();
+      props.onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [props.onClose]);
   // Next and Done wait a few seconds on every point, so no point is skipped before it is read.
   // One timeout per point, cleared when the point changes or the screen closes.
   const [ready, setReady] = useState(false);
@@ -194,8 +203,9 @@ export function MomentScreen(props: Props) {
 /** The end of a moment: every star, with this moment's stars growing from their old size. */
 function Grew(props: Props) {
   const { t, theme, moment, allPoints } = props;
-  const { width } = useWindowDimensions();
-  const side = Math.min(width - 48, 300);
+  const { width, height } = useWindowDimensions();
+  // The sky takes the height left between the title and the list, and the stars spread over it.
+  const [box, setBox] = useState({ w: 0, h: 0 });
   const grow = useRef(new Animated.Value(0)).current;
   const ids = new Set(moment.map((m) => m.id));
   useEffect(() => {
@@ -217,10 +227,13 @@ function Grew(props: Props) {
   const title = moment.length === 1 ? t.starGrewOne : fill(t.starsGrew, { n: moment.length });
 
   return (
-    <View style={[styles.wrap, { backgroundColor: theme.background, alignItems: 'center' }]}>
+    <View style={[styles.wrap, { backgroundColor: theme.background }]}>
       <Text accessibilityRole="header" style={[styles.grewTitle, { color: theme.text }]}>{title}</Text>
-      <View style={{ width: side, height: side, backgroundColor: theme.sky, borderRadius: 20 }}>
-        {stars.map((s) => {
+      <View
+        style={[styles.sky, { backgroundColor: theme.sky, maxHeight: (width - 40) * 1.4 }]}
+        onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      >
+        {box.w > 0 && stars.map((s) => {
           const p = byId.get(s.pointId);
           if (!p) return null;
           const mine = ids.has(p.id);
@@ -235,8 +248,8 @@ function Grew(props: Props) {
                 {
                   width: full,
                   height: full,
-                  left: s.x * side - full / 2,
-                  top: s.y * side - full / 2,
+                  left: s.x * box.w - full / 2,
+                  top: s.y * box.h - full / 2,
                   opacity: mine ? 1 : 0.45,
                   transform: [{ scale }],
                 },
@@ -247,14 +260,15 @@ function Grew(props: Props) {
           );
         })}
       </View>
-      <View style={styles.list}>
+      {/* A long list scrolls by itself, so Done below it is always on screen. */}
+      <ScrollView style={[styles.list, { maxHeight: height * 0.4 }]} contentContainerStyle={styles.listContent}>
         {moment.map((m) => (
           <View key={m.id} style={[styles.listRow, { backgroundColor: theme.surface }]}>
             <Star radius={7} color={tint(theme, m.category)} />
-            <PointText style={[styles.listText, { color: theme.text }]}>{m.private ? t.privatePoint : m.text}</PointText>
+            <PointText numberOfLines={2} ellipsizeMode="tail" style={[styles.listText, { color: theme.text }]}>{m.private ? t.privatePoint : m.text}</PointText>
           </View>
         ))}
-      </View>
+      </ScrollView>
       <Pressable accessibilityRole="button" accessibilityLabel={t.done} onPress={props.onClose} style={[styles.btn, styles.back, { backgroundColor: theme.button, borderColor: theme.button }]}>
         <Text style={[styles.btnText, { color: theme.onButton }]}>{t.done}</Text>
       </Pressable>
@@ -284,8 +298,10 @@ const styles = StyleSheet.create({
   small: { fontSize: 13, textAlign: 'center', opacity: 0.7 },
   grewTitle: { fontSize: 24, fontWeight: '700', marginTop: 12, textAlign: 'center' },
   star: { position: 'absolute' },
-  back: { flex: 0, alignSelf: 'stretch', marginTop: 'auto' },
-  list: { alignSelf: 'stretch', gap: 6 },
+  back: { flex: 0, alignSelf: 'stretch' },
+  sky: { flex: 1, minHeight: 120, borderRadius: 20, overflow: 'hidden' },
+  listContent: { gap: 6 },
+  list: { flexGrow: 0, flexShrink: 0 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   listText: { flex: 1, fontSize: 15 },
 });
