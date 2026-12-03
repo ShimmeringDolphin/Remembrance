@@ -14,13 +14,13 @@ import type { Theme } from '../theme/calmStudy';
 import { APP_VERSION } from '../appInfo';
 import { Button, Card, Header } from './parts';
 
-export function AboutScreen(props: { t: Strings; theme: Theme; language: Language; onBack: () => void }) {
+export function AboutScreen(props: { t: Strings; theme: Theme; language: Language; handful: number; onBack: () => void }) {
   const { t, theme } = props;
   const [fonts, setFonts] = useState(false);
   const [libraries, setLibraries] = useState(false);
   const muted = { color: theme.muted };
   const sendFeedback = () => {
-    const url = feedbackMailto(FEEDBACK_EMAIL, { version: APP_VERSION, platform: Platform.OS, osVersion: String(Platform.Version), language: props.language });
+    const url = feedbackMailto(FEEDBACK_EMAIL, { version: APP_VERSION, platform: Platform.OS, osVersion: String(Platform.Version), language: props.language, handful: props.handful });
     // No email app on the phone: nothing to open, and nothing is lost.
     Linking.openURL(url).catch(() => undefined);
   };

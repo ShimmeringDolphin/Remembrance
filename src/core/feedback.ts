@@ -5,10 +5,12 @@ export interface FeedbackInfo {
   platform: string;
   osVersion: string;
   language: string;
+  /** The Points per reminder setting (3, 4 or 5): a setting, never a point. */
+  handful: number;
 }
 
 export function feedbackMailto(address: string, info: FeedbackInfo): string {
   const subject = `YaadOM feedback (v${info.version})`;
-  const body = ['What worked, and what did not?', '', '', '---', `App version: ${info.version}`, `${info.platform}: ${info.osVersion}`, `Language: ${info.language}`, '(Please do not paste your points here.)'].join('\n');
+  const body = ['What worked, and what did not?', '', '', '---', `App version: ${info.version}`, `${info.platform}: ${info.osVersion}`, `Language: ${info.language}`, `Points per reminder: ${info.handful}`, '(Please do not paste your points here.)'].join('\n');
   return `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

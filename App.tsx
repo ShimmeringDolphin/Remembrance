@@ -476,7 +476,7 @@ export default function App() {
         ) : screen === 'putaway' ? (
           <PutAwayScreen t={t} theme={theme} points={points} onOpen={setOpenId} onBack={() => setScreen('settings')} />
         ) : screen === 'about' ? (
-          <AboutScreen t={t} theme={theme} language={settings.language} onBack={() => setScreen('settings')} />
+          <AboutScreen t={t} theme={theme} language={settings.language} handful={settings.handful} onBack={() => setScreen('settings')} />
         ) : screen === 'help' ? (
           <HelpScreen t={t} theme={theme} onBack={() => setScreen('home')} onGo={setScreen} onTipsAgain={() => { void changeTips(NO_TIPS_SEEN); setScreen('home'); }} />
         ) : screen === 'sky' ? (

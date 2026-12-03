@@ -71,6 +71,8 @@ export interface Settings {
   session: Session | null;
   /** While Asleep (Hours mode), book up to three silent prompts for the next start time. */
   morningPrompt: boolean;
+  /** Points in one reminder: 3 (default), 4 or 5. A reminder holds fewer when there are fewer live points. */
+  handful: 3 | 4 | 5;
 }
 
 export interface Session {
