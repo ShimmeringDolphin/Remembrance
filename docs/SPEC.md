@@ -115,6 +115,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 - A point's page can record it in the user's own voice: Record, Stop (30 seconds at most), Play, Record again, Remove recording. Mono AAC at 64 kbps (about 240 KB per 30 s).
 - Recordings are files in the app's documents folder (`voices/`), not encrypted, never sent anywhere; the file name is in `points.voice`. Replacing or removing a recording deletes the old file, and deleting a point for good deletes its file. Putting a point away keeps it.
 - Read aloud in a moment and Listen play the recording instead of the phone's voice. Private points are never read aloud either way.
+- While recording, the Stop button fills from the left over the 30 seconds, like Next in a moment (one native-driver animation, no timer; skipped when the phone's reduced-motion setting is on, when the button stays plain). The recording still stops by itself at 30 seconds, as before. There is no seconds number, because that would need a one-second timer.
 - The microphone is used only between Record and Stop. expo-audio is configured with no background playback or recording (no foreground service). Android asks for RECORD_AUDIO the first time Record is tapped.
 
 ## Home-screen widget (Android)
