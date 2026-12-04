@@ -32,13 +32,13 @@ test('a backup does not carry ids, counts, or recordings', () => {
 test('pasted text around the backup is ignored; anything else is refused', () => {
   const body = makeBackup([pt('a')], now);
   assert.ok(parseBackup(`Here is my backup:\n${body}\nThanks`).ok);
-  for (const junk of ['', 'hello', '{', '{}', '[1,2]', '{"app":"other","version":1,"points":[]}', '{"app":"yaadom","version":2,"points":[]}', '{"app":"yaadom","version":1}', '{"app":"yaadom","version":1,"points":[1]}'.replace('[1]', 'null')]) {
+  for (const junk of ['', 'hello', '{', '{}', '[1,2]', '{"app":"other","version":1,"points":[]}', '{"app":"memorysky","version":2,"points":[]}', '{"app":"memorysky","version":1}', '{"app":"memorysky","version":1,"points":[1]}'.replace('[1]', 'null')]) {
     assert.equal(parseBackup(junk).ok, false, junk);
   }
 });
 
 test('unreadable points are skipped and counted, and fields are cleaned', () => {
-  const raw = JSON.stringify({ app: 'yaadom', version: 1, points: [{ text: '  hi   there ', category: 'long_term', pace: 'fast', expiresAt: 'nope' }, { text: '', category: 'daily' }, { text: 'x', category: 'weekly' }, 5, { text: 'd', category: 'daily', expiresAt: '2026-08-01T00:00:00Z' }, { text: 'lt', category: 'long_term', expiresAt: '2026-08-01T00:00:00Z' }] });
+  const raw = JSON.stringify({ app: 'memorysky', version: 1, points: [{ text: '  hi   there ', category: 'long_term', pace: 'fast', expiresAt: 'nope' }, { text: '', category: 'daily' }, { text: 'x', category: 'weekly' }, 5, { text: 'd', category: 'daily', expiresAt: '2026-08-01T00:00:00Z' }, { text: 'lt', category: 'long_term', expiresAt: '2026-08-01T00:00:00Z' }] });
   const r = parseBackup(raw);
   assert.ok(r.ok);
   assert.equal(r.skipped, 3);
@@ -62,4 +62,11 @@ test('restore never goes past the limit with live points, and the same words twi
   assert.equal(plan.add.length, 20);
   assert.equal(plan.duplicates, 1);
   assert.equal(plan.full, 5);
+});
+
+test('a backup from the earlier test builds still restores, and new backups never carry the old marker', () => {
+  const old = JSON.stringify({ app: 'yaadom', version: 1, points: [{ text: 'old one', category: 'long_term' }] });
+  const r = parseBackup(old);
+  assert.ok(r.ok && r.points.length === 1 && r.points[0].text === 'old one');
+  assert.ok(!makeBackup([pt('a')], now).includes('yaadom'));
 });

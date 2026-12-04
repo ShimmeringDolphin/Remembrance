@@ -4,6 +4,12 @@
     "appVersionSource": "local"
   },
   "build": {
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "autoIncrement": true
+    },
     "preview": {
       "distribution": "internal",
       "android": {

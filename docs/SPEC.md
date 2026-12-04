@@ -1,4 +1,4 @@
-# YaadOM behaviour (source of truth)
+# Memory Sky behaviour (source of truth)
 
 The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
@@ -89,8 +89,8 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Backup, feedback and version
 
-- **Back up my points** (Settings, Your points) shares the points as JSON text through the phone's share sheet (`Share.share`): the user keeps it in Notes, Drive or an email to themselves. It holds each point's words, category, private flag, put-away flag, pace and Daily end date, plus `app: "yaadom"` and a `version` (1); no ids, counts or voice recordings. The app sends nothing itself.
-- **Restore from a backup** opens a sheet to paste that text. Text around the backup is ignored; anything not a YaadOM backup of a known version is refused. Points already here (same words, same category) are skipped, also within the backup. A live point that would pass the limit of 15 per category, or a Daily point whose last day has passed, is added put away instead, so nothing is lost. The result line says how many were added, already here and put away. Point text is never logged.
+- **Back up my points** (Settings, Your points) shares the points as JSON text through the phone's share sheet (`Share.share`): the user keeps it in Notes, Drive or an email to themselves. It holds each point's words, category, private flag, put-away flag, pace and Daily end date, plus `app: "memorysky"` (backups from the earlier test builds, marked with the old name, are still accepted) and a `version` (1); no ids, counts or voice recordings. The app sends nothing itself.
+- **Restore from a backup** opens a sheet to paste that text. Text around the backup is ignored; anything not a Memory Sky backup of a known version is refused. Points already here (same words, same category) are skipped, also within the backup. A live point that would pass the limit of 15 per category, or a Daily point whose last day has passed, is added put away instead, so nothing is lost. The result line says how many were added, already here and put away. Point text is never logged.
 - **Feedback** (Settings): "Send feedback by email" opens the user's email app with a prefilled message (`src/config.ts` holds the address, a temporary one to change before the final build) carrying only the app version, OS and version, and language. "Take the short survey" shows only when `SURVEY_URL` is set and opens it in the browser. The app makes no network call itself.
 - Settings ends with the app version, read from `app.json`.
 
@@ -108,7 +108,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Storage
 
-- SQLite (`yaadom.db`), migrations by `PRAGMA user_version`. Version 1: `points` and `kv`; version 2 adds `points.expires_at`; version 3 adds `points.pace`; version 4 adds `points.voice` (settings, booked reminders, reminders passed, first-run flags and the battery tip flag). Points are not encrypted yet.
+- SQLite (`memorysky.db`), migrations by `PRAGMA user_version`. Version 1: `points` and `kv`; version 2 adds `points.expires_at`; version 3 adds `points.pace`; version 4 adds `points.voice` (settings, booked reminders, reminders passed, first-run flags and the battery tip flag). Points are not encrypted yet.
 
 ## Your own voice
 
@@ -135,7 +135,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 - The per-point "How often" explanation is kept to one short line pair.
 
 - **Notification shade.** Reminders carry a thread/group key (`threadIdentifier: 'reminders'`), so Android stacks them under one entry. When a reminder arrives while the app is open, and when the app opens or returns to the front, older reminder notifications are taken out and only the newest stays (`tidyShade`, after the late-timing check which reads them). Wake-up prompts and the note below are left alone. Long text already expands: expo-notifications sets Android's BigTextStyle.
-- **Keep-coming note.** One place in the booking cap (limit minus one) is kept for a silent note two minutes after the first reminder due at least 48 hours after the app was last opened (every rebook), or after the last booked reminder when the booked ones end sooner (for example every 15 minutes all day, about 30 hours). Text: "Keep your reminders coming. Open YaadOM-Sky once so your reminders carry on." No point text, never an appearance, not booked while Asleep. It never comes at night (outside From to Until in Hours mode; 11 PM to From in All-day mode) or in a quiet hour: it then waits for the first minute that is neither (your From time, or the end of the quiet hour). Because every open rebooks and moves it two days on, a user who opens the app within two days never sees it. Data `{runway: true, runwayAt}`.
+- **Keep-coming note.** One place in the booking cap (limit minus one) is kept for a silent note two minutes after the first reminder due at least 48 hours after the app was last opened (every rebook), or after the last booked reminder when the booked ones end sooner (for example every 15 minutes all day, about 30 hours). Text: "Keep your reminders coming. Open Memory Sky once so your reminders carry on." No point text, never an appearance, not booked while Asleep. It never comes at night (outside From to Until in Hours mode; 11 PM to From in All-day mode) or in a quiet hour: it then waits for the first minute that is neither (your From time, or the end of the quiet hour). Because every open rebooks and moves it two days on, a user who opens the app within two days never sees it. Data `{runway: true, runwayAt}`.
 - Considered and not built: spacing reminders out when the app is not opened (the booked reminders already run out, and the note says so) and a catch-up moment (the latest-reminder button and Home already show what came). A "Got it" notification button needs background code, which the rules forbid.
 
 ## Android permissions
@@ -148,10 +148,16 @@ If Android closes the phone's speech engine and the app loses its link, the spee
 
 ## About page
 
-Reached from a button at the bottom of Settings and from the ⋮ menu on Home, Help and Settings; Back (on screen or the phone's) returns to Settings. It shows the name, version, one line on what the app is, "Your points stay on this phone... No account, no ads, no tracking.", "Made by", "Hindi and Gujarati reviewed by" and the privacy policy, then the feedback button (moved here from Settings, with the survey row when `SURVEY_URL` is set), and two expandable cards: **Font licences** (the copyright lines for Baloo 2, Baloo Bhai 2, Hind and Hind Vadodara and the full SIL Open Font License 1.1, `src/licences.ts`, copied unchanged and kept in English) and **Library licences** (name, version, licence and copyright line of every direct dependency, generated into `src/licenceList.ts` by `npm run licences`; a test fails when the list is out of date).
+Reached from a button at the bottom of Settings and from the ⋮ menu on Home, Help and Settings; Back (on screen or the phone's) returns to Settings. It shows the name, version, one line on what the app is, "Your points stay on this phone... No account, no ads, no tracking.", a short disclaimer (a support tool to aid recall by repetition; it does not teach, guide or counsel; reminders are not guaranteed; same wording as the website's Disclaimer page), "Made by", "Hindi and Gujarati reviewed by" and the privacy policy, then the feedback button (moved here from Settings, with the survey row when `SURVEY_URL` is set) (the feedback address, survey form link, "Made by" and translation credit are constants in `src/config.ts`; the privacy-policy link stays XYABCD until the page exists), and two expandable cards: **Font licences** (the copyright lines for Baloo 2, Baloo Bhai 2, Hind and Hind Vadodara and the full SIL Open Font License 1.1, `src/licences.ts`, copied unchanged and kept in English) and **Library licences** (name, version, licence and copyright line of every direct dependency, generated into `src/licenceList.ts` by `npm run licences`; a test fails when the list is out of date), followed by **Android components**: the native Android libraries grouped by licence (Apache 2.0, MIT, BSD, Google's SDK licence), with the MIT and Apache 2.0 texts (`src/androidLicences.ts`, from the release build's Gradle dependencies; regenerate it by hand when Expo or React Native is upgraded). The BSD notices of Bolts Tasks and the Protocol Buffers parts are named but their full text is not yet included.
 
 Items not known yet show the placeholder `XYABCD` (`PENDING` in `src/config.ts`: `MADE_BY`, `TRANSLATION_REVIEW`, `PRIVACY_POLICY`). The privacy policy becomes a button once its value is an https link. `pendingAbout` (`src/core/about.ts`) lists what is still open; check it before a release, next to the feedback email. First-run tip cards have no border, like the other cards; OK is the ink main button and Skip tips the quiet one.
 
 The ⋮ list has a solid raised surface (white in light mode, a lighter blue-grey in dark mode), no border, a strong shadow and a light dimming of the page behind it, so it stands out in light and dark; a pressed row is shaded.
 
 End of a moment with long points: the title is at the top, Done is pinned at the bottom, the list of points sits just above it (at most 40% of the screen, scrolling by itself, each point cut to two lines with "…" because the full text was just read on its card), and the little sky takes all the height left between the title and the list, up to 1.4 times its width. The stars spread over that area. The phone's Back button leaves a moment like Done, instead of leaving the app.
+
+## Release setup
+
+- Display name **Memory Sky**; Android package `io.github.shimmeringdolphin.memorysky` (permanent once uploaded to Google Play; the iPhone bundle ID is not set yet). The EAS project slug in `app.json` stays as it was, because changing it would unlink the existing EAS project; users never see it.
+- `eas.json` has a `production` profile: an Android App Bundle with an automatically raised version code and no `EXPO_PUBLIC_TESTING`. The `preview` profile stays the test APK. `src/core/permissions.test.ts` checks the ID, name and profile.
+- The database file is `memorysky.db`. A new package ID is a new app on the phone, so points move over with Back up my points and Restore.
