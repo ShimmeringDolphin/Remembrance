@@ -1,11 +1,11 @@
 // Small shared pieces. Every button has an accessibility label.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { PointText, Text } from './AppText';
 
 import type { Theme } from '../theme/calmStudy';
 
-export function Button(props: { label: string; onPress: () => void; theme: Theme; kind?: 'main' | 'plain' | 'quiet'; disabled?: boolean; hint?: string }) {
+export function Button(props: { label: string; onPress: () => void; theme: Theme; kind?: 'main' | 'plain' | 'quiet'; disabled?: boolean; hint?: string; shade?: Animated.Value }) {
   const { theme: t, kind = 'main' } = props;
   const main = kind === 'main';
   return (
@@ -24,6 +24,7 @@ export function Button(props: { label: string; onPress: () => void; theme: Theme
         (pressed || props.disabled) && { opacity: props.disabled ? 0.4 : 0.7 },
       ]}
     >
+      {props.shade && <Animated.View pointerEvents="none" style={[styles.shade, { backgroundColor: main ? t.onButton : t.text, transform: [{ scaleX: props.shade }] }]} />}
       <Text style={[styles.buttonText, { color: main ? t.onButton : t.text }]}>{props.label}</Text>
     </Pressable>
   );
@@ -78,7 +79,9 @@ const styles = StyleSheet.create({
   backHit: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   backArrow: { fontSize: 38, lineHeight: 42, fontWeight: '400' },
   headerTitle: { flex: 1, textAlign: 'center', fontSize: 22, fontWeight: '700' },
-  button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  /** A progress shade that grows from the left (native driver, no timer). */
+  shade: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', opacity: 0.25, transformOrigin: 'left' },
   quiet: { paddingHorizontal: 8 },
   buttonText: { fontSize: 16, fontWeight: '600' },
   choice: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22, borderWidth: 1, justifyContent: 'center' },
