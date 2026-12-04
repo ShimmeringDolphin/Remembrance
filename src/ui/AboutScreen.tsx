@@ -9,6 +9,7 @@ import type { Language } from '../core/types';
 import { FEEDBACK_EMAIL, MADE_BY, PRIVACY_POLICY, SURVEY_URL, TRANSLATION_REVIEW } from '../config';
 import { fill, type Strings } from '../i18n/strings';
 import { FONT_CREDITS, OFL_TEXT } from '../licences';
+import { ANDROID_GROUPS, APACHE_TEXT, MIT_TEXT } from '../androidLicences';
 import { LIBRARY_LICENCES } from '../licenceList';
 import type { Theme } from '../theme/calmStudy';
 import { APP_VERSION } from '../appInfo';
@@ -76,6 +77,16 @@ export function AboutScreen(props: { t: Strings; theme: Theme; language: Languag
                 {l.copyright ? `\n${l.copyright}` : ''}
               </Text>
             ))}
+            <Text accessibilityRole="header" style={[styles.head, { color: theme.text }]}>{t.androidComponents}</Text>
+            <Text style={[styles.body, muted]}>{t.androidComponentsIntro}</Text>
+            {ANDROID_GROUPS.map((g) => (
+              <Text key={g.licence} selectable style={[styles.small, muted]}>
+                {g.licence}
+                {g.items.map((i) => `\n· ${i}`).join('')}
+              </Text>
+            ))}
+            <Text selectable style={[styles.small, muted]}>{MIT_TEXT}</Text>
+            <Text selectable style={[styles.small, muted]}>{APACHE_TEXT}</Text>
           </Card>
         )}
       </ScrollView>
