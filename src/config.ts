@@ -7,7 +7,7 @@ export const SURVEY_URL: string = 'https://forms.gle/Ndiyk1ZK5fVLGBoc7';
 /** Shown on the About page wherever the real text is not known yet. Search for it before a release: `PENDING_ABOUT` lists what is still open. */
 export const PENDING = 'XYABCD';
 /** Link to the privacy-policy page. Shown as a button once it starts with https://, otherwise as plain text. */
-export const PRIVACY_POLICY = PENDING;
+export const PRIVACY_POLICY = 'https://sites.google.com/view/memory-sky/privacy-policy';
 /** The line after "Made by". */
 export const MADE_BY = 'Shimmering Dolphin';
 /** The line after "Hindi and Gujarati reviewed by". */

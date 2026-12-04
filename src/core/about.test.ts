@@ -37,3 +37,9 @@ test('the Android components list has its groups and the licence texts they need
   assert.ok(APACHE_TEXT.startsWith('                                 Apache License') && APACHE_TEXT.includes('Version 2.0, January 2004') && APACHE_TEXT.length > 10000);
   assert.ok(MIT_TEXT.includes('Permission is hereby granted, free of charge') && MIT_TEXT.includes('THE SOFTWARE IS PROVIDED "AS IS"'));
 });
+
+test('the About page has no placeholder left, and the privacy link is a web link', async () => {
+  const c = await import('../config.ts');
+  assert.deepEqual(pendingAbout({ privacyPolicy: c.PRIVACY_POLICY, madeBy: c.MADE_BY, translationReview: c.TRANSLATION_REVIEW }), []);
+  assert.ok(isWebLink(c.PRIVACY_POLICY) && isWebLink(c.SURVEY_URL));
+});
