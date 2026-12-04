@@ -37,6 +37,7 @@ export function AboutScreen(props: { t: Strings; theme: Theme; language: Languag
           <Text style={[styles.body, muted]}>{fill(t.versionLabel, { v: APP_VERSION })}</Text>
           <Text style={[styles.body, { color: theme.text }]}>{t.aboutTagline}</Text>
           <Text style={[styles.body, muted]}>{t.storedNote} {t.noTracking}</Text>
+          <Text style={[styles.body, muted]}>{t.aboutDisclaimer}</Text>
         </Card>
 
         <Card theme={theme}>
