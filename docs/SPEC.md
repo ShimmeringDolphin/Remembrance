@@ -1,4 +1,4 @@
-# YaadOM behaviour (source of truth)
+# Memory Sky behaviour (source of truth)
 
 The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
@@ -89,8 +89,8 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Backup, feedback and version
 
-- **Back up my points** (Settings, Your points) shares the points as JSON text through the phone's share sheet (`Share.share`): the user keeps it in Notes, Drive or an email to themselves. It holds each point's words, category, private flag, put-away flag, pace and Daily end date, plus `app: "yaadom"` and a `version` (1); no ids, counts or voice recordings. The app sends nothing itself.
-- **Restore from a backup** opens a sheet to paste that text. Text around the backup is ignored; anything not a YaadOM backup of a known version is refused. Points already here (same words, same category) are skipped, also within the backup. A live point that would pass the limit of 15 per category, or a Daily point whose last day has passed, is added put away instead, so nothing is lost. The result line says how many were added, already here and put away. Point text is never logged.
+- **Back up my points** (Settings, Your points) shares the points as JSON text through the phone's share sheet (`Share.share`): the user keeps it in Notes, Drive or an email to themselves. It holds each point's words, category, private flag, put-away flag, pace and Daily end date, plus `app: "memorysky"` (backups from the earlier test builds, marked with the old name, are still accepted) and a `version` (1); no ids, counts or voice recordings. The app sends nothing itself.
+- **Restore from a backup** opens a sheet to paste that text. Text around the backup is ignored; anything not a Memory Sky backup of a known version is refused. Points already here (same words, same category) are skipped, also within the backup. A live point that would pass the limit of 15 per category, or a Daily point whose last day has passed, is added put away instead, so nothing is lost. The result line says how many were added, already here and put away. Point text is never logged.
 - **Feedback** (Settings): "Send feedback by email" opens the user's email app with a prefilled message (`src/config.ts` holds the address, a temporary one to change before the final build) carrying only the app version, OS and version, and language. "Take the short survey" shows only when `SURVEY_URL` is set and opens it in the browser. The app makes no network call itself.
 - Settings ends with the app version, read from `app.json`.
 
@@ -108,7 +108,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Storage
 
-- SQLite (`yaadom.db`), migrations by `PRAGMA user_version`. Version 1: `points` and `kv`; version 2 adds `points.expires_at`; version 3 adds `points.pace`; version 4 adds `points.voice` (settings, booked reminders, reminders passed, first-run flags and the battery tip flag). Points are not encrypted yet.
+- SQLite (`memorysky.db`), migrations by `PRAGMA user_version`. Version 1: `points` and `kv`; version 2 adds `points.expires_at`; version 3 adds `points.pace`; version 4 adds `points.voice` (settings, booked reminders, reminders passed, first-run flags and the battery tip flag). Points are not encrypted yet.
 
 ## Your own voice
 
@@ -135,7 +135,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 - The per-point "How often" explanation is kept to one short line pair.
 
 - **Notification shade.** Reminders carry a thread/group key (`threadIdentifier: 'reminders'`), so Android stacks them under one entry. When a reminder arrives while the app is open, and when the app opens or returns to the front, older reminder notifications are taken out and only the newest stays (`tidyShade`, after the late-timing check which reads them). Wake-up prompts and the note below are left alone. Long text already expands: expo-notifications sets Android's BigTextStyle.
-- **Keep-coming note.** One place in the booking cap (limit minus one) is kept for a silent note two minutes after the first reminder due at least 48 hours after the app was last opened (every rebook), or after the last booked reminder when the booked ones end sooner (for example every 15 minutes all day, about 30 hours). Text: "Keep your reminders coming. Open YaadOM-Sky once so your reminders carry on." No point text, never an appearance, not booked while Asleep. It never comes at night (outside From to Until in Hours mode; 11 PM to From in All-day mode) or in a quiet hour: it then waits for the first minute that is neither (your From time, or the end of the quiet hour). Because every open rebooks and moves it two days on, a user who opens the app within two days never sees it. Data `{runway: true, runwayAt}`.
+- **Keep-coming note.** One place in the booking cap (limit minus one) is kept for a silent note two minutes after the first reminder due at least 48 hours after the app was last opened (every rebook), or after the last booked reminder when the booked ones end sooner (for example every 15 minutes all day, about 30 hours). Text: "Keep your reminders coming. Open Memory Sky once so your reminders carry on." No point text, never an appearance, not booked while Asleep. It never comes at night (outside From to Until in Hours mode; 11 PM to From in All-day mode) or in a quiet hour: it then waits for the first minute that is neither (your From time, or the end of the quiet hour). Because every open rebooks and moves it two days on, a user who opens the app within two days never sees it. Data `{runway: true, runwayAt}`.
 - Considered and not built: spacing reminders out when the app is not opened (the booked reminders already run out, and the note says so) and a catch-up moment (the latest-reminder button and Home already show what came). A "Got it" notification button needs background code, which the rules forbid.
 
 ## Android permissions
@@ -155,3 +155,9 @@ Items not known yet show the placeholder `XYABCD` (`PENDING` in `src/config.ts`:
 The ⋮ list has a solid raised surface (white in light mode, a lighter blue-grey in dark mode), no border, a strong shadow and a light dimming of the page behind it, so it stands out in light and dark; a pressed row is shaded.
 
 End of a moment with long points: the title is at the top, Done is pinned at the bottom, the list of points sits just above it (at most 40% of the screen, scrolling by itself, each point cut to two lines with "…" because the full text was just read on its card), and the little sky takes all the height left between the title and the list, up to 1.4 times its width. The stars spread over that area. The phone's Back button leaves a moment like Done, instead of leaving the app.
+
+## Release setup
+
+- Display name **Memory Sky**; Android package `io.github.shimmeringdolphin.memorysky` (permanent once uploaded to Google Play; the iPhone bundle ID is not set yet). The EAS project slug in `app.json` stays as it was, because changing it would unlink the existing EAS project; users never see it.
+- `eas.json` has a `production` profile: an Android App Bundle with an automatically raised version code and no `EXPO_PUBLIC_TESTING`. The `preview` profile stays the test APK. `src/core/permissions.test.ts` checks the ID, name and profile.
+- The database file is `memorysky.db`. A new package ID is a new app on the phone, so points move over with Back up my points and Restore.

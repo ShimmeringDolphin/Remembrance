@@ -41,7 +41,7 @@ const MIGRATIONS: string[] = [
 export function db(): Promise<SQLite.SQLiteDatabase> {
   if (!opened) {
     opened = (async () => {
-      const d = await SQLite.openDatabaseAsync('yaadom.db');
+      const d = await SQLite.openDatabaseAsync('memorysky.db');
       await d.execAsync('PRAGMA journal_mode = WAL;');
       const row = await d.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
       let version = row?.user_version ?? 0;

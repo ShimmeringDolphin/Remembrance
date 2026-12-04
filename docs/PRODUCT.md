@@ -1,10 +1,10 @@
-# YaadOM: why it exists
+# Memory Sky: why it exists
 
 ## The person we build for first
 
 Someone who writes down a few short things they want to keep in mind and then gets on with life.
 They will not open the app every day, will not tick anything off and will not tune settings.
-If YaadOM only works for people who show up and answer, it fails them.
+If Memory Sky only works for people who show up and answer, it fails them.
 
 **Goal for everyone:** familiarity through repeated, calm exposure. Seeing a line many times is the product.
 **Goal for proactive people (later, opt-in):** active recall, such as hiding the answer and checking yourself.

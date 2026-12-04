@@ -1,4 +1,4 @@
-// YaadOM: write a short point once; it comes back to you through the day. See docs/PRODUCT.md.
+// Memory Sky: write a short point once; it comes back to you through the day. See docs/PRODUCT.md.
 import * as Notifications from 'expo-notifications';
 import { loadAsync } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';

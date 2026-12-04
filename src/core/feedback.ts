@@ -10,7 +10,7 @@ export interface FeedbackInfo {
 }
 
 export function feedbackMailto(address: string, info: FeedbackInfo): string {
-  const subject = `YaadOM feedback (v${info.version})`;
+  const subject = `Memory Sky feedback (v${info.version})`;
   const body = ['What worked, and what did not?', '', '', '---', `App version: ${info.version}`, `${info.platform}: ${info.osVersion}`, `Language: ${info.language}`, `Points per reminder: ${info.handful}`, '(Please do not paste your points here.)'].join('\n');
   return `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

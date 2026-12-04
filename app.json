@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "YaadOM-Sky",
+    "name": "Memory Sky",
     "slug": "yaadom-sky",
     "version": "1.1.0",
     "orientation": "portrait",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dev.yaadom.sky.test",
+      "package": "io.github.shimmeringdolphin.memorysky",
       "blockedPermissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
@@ -63,7 +63,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "YaadOM uses the microphone only when you tap Record, to save a point in your own voice on this phone.",
+          "microphonePermission": "Memory Sky uses the microphone only when you tap Record, to save a point in your own voice on this phone.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }

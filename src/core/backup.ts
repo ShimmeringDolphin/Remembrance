@@ -4,7 +4,9 @@ import { MAX_PER_CATEGORY, cleanText } from './limits.ts';
 import { isPace } from './pace.ts';
 import type { Category, Pace, Point } from './types';
 
-export const BACKUP_APP = 'yaadom';
+export const BACKUP_APP = 'memorysky';
+/** The marker the app's earlier test builds wrote, still accepted so the owner's old backups can be restored. Never written. */
+const OLD_BACKUP_APP = 'yaadom';
 export const BACKUP_VERSION = 1;
 /** More than this in one backup is not a backup of this app. */
 const MAX_BACKUP_POINTS = 500;
@@ -52,7 +54,7 @@ export function parseBackup(raw: string): ParsedBackup {
   }
   if (typeof data !== 'object' || data === null) return { ok: false };
   const d = data as { app?: unknown; version?: unknown; points?: unknown };
-  if (d.app !== BACKUP_APP || typeof d.version !== 'number' || d.version < 1 || d.version > BACKUP_VERSION) return { ok: false };
+  if ((d.app !== BACKUP_APP && d.app !== OLD_BACKUP_APP) || typeof d.version !== 'number' || d.version < 1 || d.version > BACKUP_VERSION) return { ok: false };
   if (!Array.isArray(d.points) || d.points.length > MAX_BACKUP_POINTS) return { ok: false };
   const points: BackupPoint[] = [];
   let skipped = 0;

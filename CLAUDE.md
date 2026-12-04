@@ -1,4 +1,4 @@
-# YaadOM (fresh start)
+# Memory Sky (fresh start)
 
 A calm study aid for iPhone, iPad and Android that brings the user's own short points back through the day. Read `docs/PRODUCT.md` (why) and `docs/SPEC.md` (behaviour) first; `src/core/types.ts` is the data model.
 

@@ -152,7 +152,7 @@ test('the turn order carries on across rebookings instead of restarting', () => 
 
 // ---- notification text
 
-const text = { title: 'YaadOM', privateOne: 'A point to keep in mind', privateMany: '{n} points to keep in mind', privateExtra: '+{n} private' };
+const text = { title: 'Memory Sky', privateOne: 'A point to keep in mind', privateMany: '{n} points to keep in mind', privateExtra: '+{n} private' };
 
 test('a reminder shows the points themselves, one per line', () => {
   const byId = new Map([['a', point('a')], ['b', point('b')]]);
