@@ -123,7 +123,7 @@ export function Home(props: Props) {
   const visibleTips: TipId[] = quiet ? ['awake', 'listen', ...(showLatest ? (['latest'] as const) : []), 'settings'] : [];
   const tip = nextTip(props.tips, visibleTips);
   const tipCard = (id: TipId, text: string) =>
-    tip === id ? <TipCard text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
+    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
 
   const st = props.status;
   const statusLine =
@@ -209,10 +209,11 @@ export function Home(props: Props) {
       </View>
       {listenButton}
       </View>
-      {statusLine && <Text style={[styles.note, { color: theme.muted }]}>{statusLine}</Text>}
-      {hasLive && todayLine && <DayLineCard line={todayLine} t={t} theme={theme} />}
+      {/* These two tips sit right under the toggle they explain, above the status line and the day's star line. */}
       {tipCard('awake', t.tipAwake)}
       {tipCard('listen', t.tipListen)}
+      {statusLine && <Text style={[styles.note, { color: theme.muted }]}>{statusLine}</Text>}
+      {hasLive && todayLine && <DayLineCard line={todayLine} t={t} theme={theme} />}
 
       {props.permission !== 'granted' && (
         <Card theme={theme}>
