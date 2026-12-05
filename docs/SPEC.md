@@ -56,7 +56,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Home layout (Sky look)
 
-- The keyboard lifts the add bar on Home, the box on Welcome and the Restore sheet on both systems (`KeyboardAvoidingView` with `padding`): Android draws edge to edge in Expo SDK 58, so the window is not resized for the keyboard any more.
+- The keyboard lifts the add bar on Home, the box on Welcome (its Keep it button is pinned below a scrolling area so the keyboard never hides it) and the Restore sheet on both systems (`KeyboardAvoidingView` with `padding`): Android draws edge to edge in Expo SDK 58, so the window is not resized for the keyboard any more.
 
 - Points are white cards with no border; a star bullet in the category colour grows with how often the point has come back (radius 7 to 14 px on the Sky's own log scale; `src/core/star.ts`), grey when put away. Section headings show a count ("3 of 15").
 - The add box is a bar fixed at the bottom of Home: a text box, Keep, the Daily / Long-term choice, and for Daily a "1 day" chip that opens the day pills 1 to 6 and ∞ (∞ = Long-term, same rule as before: more than 6 days becomes Long-term). Nothing that could be set before is lost. Buttons are pill-shaped; cards have no border; page titles stay centred.
