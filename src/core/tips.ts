@@ -31,3 +31,18 @@ export function nextTip(state: TipState, visible: readonly TipId[]): TipId | nul
 
 export const markSeen = (s: TipState, id: TipId): TipState => (s.seen.includes(id) ? s : { off: s.off, seen: [...s.seen, id] });
 export const skipAll = (): TipState => ({ off: true, seen: [] });
+
+/**
+ * Where the small arrow on a tip card sits, so it points at the control the tip explains.
+ * `edge` is the side of the card the arrow grows from (top: the control is above the card; bottom: below it).
+ * `align` is where along that edge: the menu and Listen button sit at the right, the Awake/Asleep toggle at the left, the latest button in the middle.
+ */
+export interface TipPointer {
+  edge: 'top' | 'bottom';
+  align: 'left' | 'middle' | 'right';
+}
+export const tipPointer = (id: TipId): TipPointer =>
+  id === 'settings' ? { edge: 'top', align: 'right' }
+  : id === 'awake' ? { edge: 'top', align: 'left' }
+  : id === 'listen' ? { edge: 'top', align: 'right' }
+  : { edge: 'bottom', align: 'middle' };

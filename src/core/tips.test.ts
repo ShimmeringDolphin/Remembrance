@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { markSeen, nextTip, NO_TIPS_SEEN, parseTips, skipAll, tipsToString, TIP_IDS } from './tips.ts';
+import { markSeen, nextTip, NO_TIPS_SEEN, parseTips, skipAll, tipPointer, tipsToString, TIP_IDS } from './tips.ts';
 
 test('tips come one at a time in order, each once', () => {
   let s = NO_TIPS_SEEN;
@@ -41,4 +41,13 @@ test('skip switches every tip off, and the stored string round-trips', () => {
 test('the Settings tip at the top comes first and is not held up by the Listen tip at the bottom', () => {
   assert.equal(nextTip(NO_TIPS_SEEN, ['settings', 'awake', 'listen']), 'settings');
   assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'settings'), ['settings', 'awake', 'listen']), 'awake');
+});
+
+test('every tip has an arrow that points at its control', () => {
+  // Controls above the card (menu, toggle, Listen) get an arrow on top; the latest button sits below its card.
+  assert.deepEqual(tipPointer('settings'), { edge: 'top', align: 'right' });
+  assert.deepEqual(tipPointer('awake'), { edge: 'top', align: 'left' });
+  assert.deepEqual(tipPointer('listen'), { edge: 'top', align: 'right' });
+  assert.deepEqual(tipPointer('latest'), { edge: 'bottom', align: 'middle' });
+  for (const id of TIP_IDS) assert.ok(tipPointer(id));
 });

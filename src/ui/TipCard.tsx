@@ -2,14 +2,27 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 
+import { tipPointer, type TipId } from '../core/tips';
 import type { Strings } from '../i18n/strings';
 import type { Theme } from '../theme/calmStudy';
 import { Button } from './parts';
 
-export function TipCard(props: { text: string; t: Strings; theme: Theme; onGot: () => void; onSkip: () => void }) {
+export function TipCard(props: { id: TipId; text: string; t: Strings; theme: Theme; onGot: () => void; onSkip: () => void }) {
   const { t, theme } = props;
+  const pointer = tipPointer(props.id);
   return (
     <View style={[styles.card, { backgroundColor: theme.surface }]}>
+      {/* The arrow: a small square turned into a diamond, half of it hidden behind the card, pointing at the control. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.arrow,
+          { backgroundColor: theme.surface },
+          pointer.edge === 'top' ? styles.arrowTop : styles.arrowBottom,
+          pointer.align === 'left' ? styles.arrowLeft : pointer.align === 'right' ? styles.arrowRight : styles.arrowMiddle,
+        ]}
+      />
       <Text accessibilityLiveRegion="polite" style={[styles.text, { color: theme.text }]}>{props.text}</Text>
       <View style={styles.row}>
         <Button label={t.gotIt} theme={theme} onPress={props.onGot} />
@@ -21,6 +34,12 @@ export function TipCard(props: { text: string; t: Strings; theme: Theme; onGot: 
 
 const styles = StyleSheet.create({
   card: { borderRadius: 14, padding: 14, gap: 8 },
+  arrow: { position: 'absolute', width: 18, height: 18, borderRadius: 3, transform: [{ rotate: '45deg' }] },
+  arrowTop: { top: -8 },
+  arrowBottom: { bottom: -8 },
+  arrowLeft: { left: '22%' },
+  arrowRight: { right: 22 },
+  arrowMiddle: { alignSelf: 'center', left: '50%', marginLeft: -9 },
   text: { fontSize: 15, lineHeight: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
