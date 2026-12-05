@@ -1,6 +1,6 @@
 // First run: one box and a language choice. No setup, no questions; sensible defaults are already in place.
 import { useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './AppText';
 
 import { MAX_TEXT_LENGTH, cleanText } from '../core/limits';
@@ -17,7 +17,7 @@ export function Welcome(props: { t: Strings; theme: Theme; language: Language; o
   const clean = cleanText(text);
   return (
     <KeyboardAvoidingView style={styles.wrap} behavior="padding">
-      <View style={styles.inner}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t.language}>
           {([['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]] as [Language, string][]).map(([l, label]) => (
             <Choice key={l} label={label} selected={props.language === l} theme={theme} onPress={() => props.onLanguage(l)} />
@@ -37,6 +37,9 @@ export function Welcome(props: { t: Strings; theme: Theme; language: Language; o
           accessibilityLabel={t.addPlaceholder}
           style={[styles.input, { color: theme.text, borderColor: theme.line, backgroundColor: theme.surface }]}
         />
+      </ScrollView>
+      {/* Pinned below the scrolling part so the keyboard never hides it. */}
+      <View style={styles.footer}>
         <Button label={t.keep} theme={theme} disabled={!clean} onPress={() => clean && props.onKeep(clean)} />
       </View>
     </KeyboardAvoidingView>
@@ -45,7 +48,9 @@ export function Welcome(props: { t: Strings; theme: Theme; language: Language; o
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
-  inner: { flex: 1, padding: 24, paddingTop: 48, gap: 16 },
+  scroll: { flex: 1 },
+  inner: { flexGrow: 1, padding: 24, paddingTop: 48, paddingBottom: 8, gap: 16 },
+  footer: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 8 },
   langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
   brand: { fontSize: 18, fontWeight: '700', letterSpacing: 1 },
   title: { fontSize: 28, fontWeight: '700', lineHeight: 36 },
