@@ -80,10 +80,10 @@ test('a new tip scrolls into view only when it is not already there', () => {
   // Already in view: leave the page alone.
   assert.equal(tipScrollTarget('top', 400, 140, 200, 700), null);
   // Far below: scroll so the tip, with room above for its control, is on screen.
-  assert.equal(tipScrollTarget('top', 1500, 140, 0, 700), 1290);
+  assert.equal(tipScrollTarget('top', 1500, 140, 0, 700), 1185); // room above for the card it explains
   assert.equal(tipScrollTarget('bottom', 1500, 140, 0, 700), 1395);
   // Scrolled past it: scroll back up.
-  assert.equal(tipScrollTarget('top', 300, 140, 900, 700), 90);
+  assert.equal(tipScrollTarget('top', 500, 140, 900, 700), 185);
   // At the top of the page and the tip is first: nothing to do.
   assert.equal(tipScrollTarget('top', 8, 140, 0, 700), null);
   // Never a negative offset.

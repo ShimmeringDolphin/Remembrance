@@ -60,10 +60,10 @@ export const tipPointer = (id: TipId): TipPointer =>
 /**
  * Where to scroll so a new tip and the control it explains are both on screen: the offset to scroll to, or null to leave the page where it is
  * (the tip is already in view, or the page is already there). `y` and `height` are the card's place in the scrolling content, `offset` is how far the page
- * is scrolled now and `viewport` how tall the scrolling area is. A tip with its arrow up explains a control above it, so it is left more room above.
+ * is scrolled now and `viewport` how tall the scrolling area is. A tip with its arrow up explains a card above it, so it is left room for that card (almost half the screen) above it.
  */
 export function tipScrollTarget(edge: TipPointer['edge'], y: number, height: number, offset: number, viewport: number): number | null {
-  const lead = (edge === 'top' ? 0.3 : 0.15) * viewport;
+  const lead = (edge === 'top' ? 0.45 : 0.15) * viewport;
   const inView = y - offset >= lead / 2 && y + height - offset <= viewport;
   if (inView) return null;
   const target = Math.max(0, Math.round(y - lead));
