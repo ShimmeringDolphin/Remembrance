@@ -1,7 +1,7 @@
 // The notebook: Awake/Asleep, a box to add a point, then the points in their colours.
 // Nothing to tick off and no counts to keep up. Points from the latest reminder glow for a while.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PointText, Text, TextInput } from './AppText';
 
@@ -19,7 +19,7 @@ import { OverflowMenu } from './OverflowMenu';
 import { SkyMark } from './SkyMark';
 import type { Status } from '../core/awake';
 import { clock } from './clock';
-import { nextTip, type TipId, type TipState } from '../core/tips';
+import { nextTip, tipPointer, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { TipCard } from './TipCard';
 import { Button, Card, Choice } from './parts';
 import { DayLineCard } from './DayLineCard';
@@ -122,8 +122,17 @@ export function Home(props: Props) {
   const quiet = hasLive && props.permission === 'granted' && !props.lateTip && !props.batteryTip;
   const visibleTips: TipId[] = quiet ? ['add', 'awake', 'listen', ...(showLatest ? (['latest'] as const) : []), 'settings'] : [];
   const tip = nextTip(props.tips, visibleTips);
+  // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
+  // The cards sit in the list's header, which starts after the list's top padding (8).
+  const scrolled = useRef(0);
+  const viewport = useWindowDimensions().height * 0.8;
+  const place = (id: TipId) => (y: number, height: number) => {
+    if (id === 'add') return; // the box and its tip are pinned at the bottom, always on screen
+    const to = tipScrollTarget(tipPointer(id).edge, y + 8, height, scrolled.current, viewport);
+    if (to !== null) list.current?.getScrollResponder()?.scrollTo({ y: to, animated: true });
+  };
   const tipCard = (id: TipId, text: string) =>
-    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
+    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
 
   const st = props.status;
   const statusLine =
@@ -325,6 +334,8 @@ export function Home(props: Props) {
       ListFooterComponent={footer}
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
+      onScrollEndDrag={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+      onMomentumScrollEnd={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
       stickySectionHeadersEnabled={false}
       renderSectionHeader={({ section }) => (
           <View style={styles.sectionHead}>
@@ -383,7 +394,7 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   toggle: { flex: 1, flexDirection: 'row', borderRadius: 26, padding: 4 },
   listenRound: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  addTip: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 },
+  addTip: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 2 },
   addBar: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   daysChip: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1.5, justifyContent: 'center' },
