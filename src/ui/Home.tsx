@@ -1,7 +1,7 @@
 // The notebook: Awake/Asleep, a box to add a point, then the points in their colours.
 // Nothing to tick off and no counts to keep up. Points from the latest reminder glow for a while.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Pressable, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, SectionList, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PointText, Text, TextInput } from './AppText';
 
@@ -125,10 +125,11 @@ export function Home(props: Props) {
   // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
   // The cards sit in the list's header, which starts after the list's top padding (8).
   const scrolled = useRef(0);
-  const viewport = useWindowDimensions().height * 0.8;
+  // The height of the list as drawn (the pinned add box below it is not part of it, and grows with a large font); 600 until it is measured.
+  const viewportHeight = useRef(600);
   const place = (id: TipId) => (y: number, height: number) => {
     if (id === 'add') return; // the box and its tip are pinned at the bottom, always on screen
-    const to = tipScrollTarget(tipPointer(id).edge, y + 8, height, scrolled.current, viewport);
+    const to = tipScrollTarget(tipPointer(id).edge, y + 8, height, scrolled.current, viewportHeight.current);
     if (to !== null) list.current?.getScrollResponder()?.scrollTo({ y: to, animated: true });
   };
   const tipCard = (id: TipId, text: string) =>
@@ -326,6 +327,7 @@ export function Home(props: Props) {
     {topBar}
     <SectionList
       ref={list}
+      onLayout={(e) => { viewportHeight.current = e.nativeEvent.layout.height; }}
       sections={sections}
       // A point that is not drawn yet cannot be scrolled to exactly; land near the end instead.
       onScrollToIndexFailed={() => list.current?.getScrollResponder()?.scrollToEnd({ animated: true })}
