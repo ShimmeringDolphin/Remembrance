@@ -1,28 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { markSeen, nextTip, NO_TIPS_SEEN, parseTips, skipAll, tipPointer, tipsToString, TIP_IDS } from './tips.ts';
+import { HOME_TIPS, markSeen, nextTip, NO_TIPS_SEEN, parseTips, SETTINGS_TIPS, skipAll, tipPointer, tipsToString, TIP_IDS } from './tips.ts';
 
 test('tips come one at a time in order, each once', () => {
   let s = NO_TIPS_SEEN;
   const seenOrder: string[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     const t = nextTip(s, TIP_IDS);
     if (!t) break;
     seenOrder.push(t);
     s = markSeen(s, t);
   }
-  assert.deepEqual(seenOrder, ['settings', 'awake', 'listen', 'latest']);
+  assert.deepEqual(seenOrder, ['add', 'settings', 'awake', 'listen', 'latest', 'when', 'quiet', 'pace']);
   assert.equal(nextTip(s, TIP_IDS), null);
 });
 
 test('a tip whose control is not on screen waits, and the next visible one is shown', () => {
   assert.equal(nextTip(NO_TIPS_SEEN, ['awake', 'listen']), 'awake');
+  assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'add'), ['settings', 'awake', 'listen']), 'settings');
   assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'awake'), ['listen']), 'listen');
   // Once the latest-reminder button appears, its tip is still offered.
-  const s = markSeen(markSeen(markSeen(NO_TIPS_SEEN, 'awake'), 'listen'), 'settings');
-  assert.equal(nextTip(s, ['settings', 'awake', 'listen']), null);
-  assert.equal(nextTip(s, TIP_IDS), 'latest');
+  const s = markSeen(markSeen(markSeen(markSeen(NO_TIPS_SEEN, 'add'), 'awake'), 'listen'), 'settings');
+  assert.equal(nextTip(s, ['add', 'settings', 'awake', 'listen']), null);
+  assert.equal(nextTip(s, HOME_TIPS), 'latest');
 });
 
 test('skip switches every tip off, and the stored string round-trips', () => {
@@ -38,9 +39,27 @@ test('skip switches every tip off, and the stored string round-trips', () => {
   assert.equal(nextTip(parseTips('off'), TIP_IDS), null);
 });
 
-test('the Settings tip at the top comes first and is not held up by the Listen tip at the bottom', () => {
-  assert.equal(nextTip(NO_TIPS_SEEN, ['settings', 'awake', 'listen']), 'settings');
-  assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'settings'), ['settings', 'awake', 'listen']), 'awake');
+test('the add tip comes first on Home, then the Settings tip at the top, not held up by the Listen tip below', () => {
+  assert.equal(nextTip(NO_TIPS_SEEN, ['add', 'settings', 'awake', 'listen']), 'add');
+  assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'add'), ['add', 'settings', 'awake', 'listen']), 'settings');
+  assert.equal(nextTip(markSeen(markSeen(NO_TIPS_SEEN, 'add'), 'settings'), ['add', 'settings', 'awake', 'listen']), 'awake');
+});
+
+test('Settings tips come one at a time, top to bottom, and neither screen waits on the other', () => {
+  // A new user opening Settings before finishing the Home tips still gets the Settings ones.
+  assert.equal(nextTip(NO_TIPS_SEEN, SETTINGS_TIPS), 'when');
+  assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'when'), SETTINGS_TIPS), 'quiet');
+  assert.equal(nextTip(markSeen(markSeen(NO_TIPS_SEEN, 'when'), 'quiet'), SETTINGS_TIPS), 'pace');
+  assert.equal(nextTip(markSeen(markSeen(markSeen(NO_TIPS_SEEN, 'when'), 'quiet'), 'pace'), SETTINGS_TIPS), null);
+  // And seeing them leaves Home's tips where they were.
+  assert.equal(nextTip(markSeen(NO_TIPS_SEEN, 'when'), HOME_TIPS), 'add');
+  // Skip tips on either screen switches off both.
+  assert.equal(nextTip(skipAll(), SETTINGS_TIPS), null);
+  // Someone who saw all four older Home tips gets only the new ones.
+  const older = parseTips('settings,awake,listen,latest');
+  assert.equal(nextTip(older, HOME_TIPS), 'add');
+  assert.equal(nextTip(older, SETTINGS_TIPS), 'when');
+  assert.deepEqual(parseTips('add,when,quiet,pace').seen, ['add', 'when', 'quiet', 'pace']);
 });
 
 test('every tip has an arrow that points at its control', () => {
@@ -49,5 +68,8 @@ test('every tip has an arrow that points at its control', () => {
   assert.deepEqual(tipPointer('awake'), { edge: 'top', align: 'left' });
   assert.deepEqual(tipPointer('listen'), { edge: 'top', align: 'right' });
   assert.deepEqual(tipPointer('latest'), { edge: 'bottom', align: 'middle' });
+  // The add card sits above the box (arrow down at the left); Settings cards sit under the card they explain.
+  assert.deepEqual(tipPointer('add'), { edge: 'bottom', align: 'left' });
+  for (const id of SETTINGS_TIPS) assert.deepEqual(tipPointer(id), { edge: 'top', align: 'left' });
   for (const id of TIP_IDS) assert.ok(tipPointer(id));
 });

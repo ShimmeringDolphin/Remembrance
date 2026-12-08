@@ -120,7 +120,7 @@ export function Home(props: Props) {
   // One tip at a time, only once there is a point, and never on top of the other notes on this screen.
   const showLatest = props.fresh.size > 0 && props.latestNew;
   const quiet = hasLive && props.permission === 'granted' && !props.lateTip && !props.batteryTip;
-  const visibleTips: TipId[] = quiet ? ['awake', 'listen', ...(showLatest ? (['latest'] as const) : []), 'settings'] : [];
+  const visibleTips: TipId[] = quiet ? ['add', 'awake', 'listen', ...(showLatest ? (['latest'] as const) : []), 'settings'] : [];
   const tip = nextTip(props.tips, visibleTips);
   const tipCard = (id: TipId, text: string) =>
     tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
@@ -367,6 +367,8 @@ export function Home(props: Props) {
         );
       }}
     />
+    {/* The add tip sits just above the box, outside the bar: the bar has the card's own colour, and the arrow needs room to show. */}
+    {tip === 'add' && <View style={styles.addTip}>{tipCard('add', t.tipAdd)}</View>}
     {addBar}
     </KeyboardAvoidingView>
   );
@@ -381,6 +383,7 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   toggle: { flex: 1, flexDirection: 'row', borderRadius: 26, padding: 4 },
   listenRound: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  addTip: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 },
   addBar: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   daysChip: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1.5, justifyContent: 'center' },
