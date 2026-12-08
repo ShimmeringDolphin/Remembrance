@@ -6,7 +6,7 @@ import { Text } from './AppText';
 import { isWebLink } from '../core/about';
 import { feedbackMailto } from '../core/feedback';
 import type { Language } from '../core/types';
-import { FEEDBACK_EMAIL, MADE_BY, PRIVACY_POLICY, SURVEY_URL, TRANSLATION_REVIEW } from '../config';
+import { BRAND, FEEDBACK_EMAIL, MADE_BY, PRIVACY_POLICY, SURVEY_URL, TRANSLATION_REVIEW } from '../config';
 import { fill, type Strings } from '../i18n/strings';
 import { FONT_CREDITS, OFL_TEXT } from '../licences';
 import { ANDROID_GROUPS, APACHE_TEXT, MIT_TEXT } from '../androidLicences';
@@ -34,6 +34,7 @@ export function AboutScreen(props: { t: Strings; theme: Theme; language: Languag
       <ScrollView contentContainerStyle={styles.wrap}>
         <Card theme={theme}>
           <Text style={[styles.name, { color: theme.text }]}>{t.appName}</Text>
+          {t.appName !== BRAND && <Text style={[styles.body, muted]}>{BRAND}</Text>}
           <Text style={[styles.body, muted]}>{fill(t.versionLabel, { v: APP_VERSION })}</Text>
           <Text style={[styles.body, { color: theme.text }]}>{t.aboutTagline}</Text>
           <Text style={[styles.body, muted]}>{t.storedNote} {t.noTracking}</Text>
