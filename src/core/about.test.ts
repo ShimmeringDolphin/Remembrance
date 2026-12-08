@@ -43,3 +43,31 @@ test('the About page has no placeholder left, and the privacy link is a web link
   assert.deepEqual(pendingAbout({ privacyPolicy: c.PRIVACY_POLICY, madeBy: c.MADE_BY, translationReview: c.TRANSLATION_REVIEW }), []);
   assert.ok(isWebLink(c.PRIVACY_POLICY) && isWebLink(c.SURVEY_URL));
 });
+
+test('the Hindi and Gujarati app names agree in the build files, the app text and the About page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { STRINGS } = await import('../i18n/strings.ts');
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../languages/${f}.json`, import.meta.url), 'utf8'));
+  for (const lang of ['hi', 'gu'] as const) {
+    const file = read(lang);
+    const name = STRINGS[lang].appName;
+    assert.ok(name.length > 0 && name.length <= 14, `${lang} name fits under an icon`);
+    assert.equal(file.android.app_name, name, `${lang} icon name (Android) matches the app`);
+    assert.equal(file.ios.CFBundleDisplayName, name, `${lang} icon name (iPhone) matches the app`);
+    assert.notEqual(name, 'Memory Sky');
+  }
+  assert.equal(STRINGS.en.appName, 'Memory Sky');
+  const app = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')).expo;
+  assert.deepEqual(app.locales, { hi: './languages/hi.json', gu: './languages/gu.json' });
+  assert.equal(app.ios.infoPlist.CFBundleAllowMixedLocalizations, true);
+});
+
+test('Hindi and Gujarati text that points to phone settings names the app both ways', async () => {
+  const { STRINGS } = await import('../i18n/strings.ts');
+  for (const lang of ['hi', 'gu'] as const) {
+    const s = STRINGS[lang];
+    for (const key of ['a1', 'a2', 'a4', 'micDenied', 'lateTipBody', 'lateTipSamsung', 'batteryTipBody', 'aboutDisclaimer'] as const) {
+      assert.ok(s[key].includes(`${s.appName} (Memory Sky)`), `${lang}.${key} shows both names`);
+    }
+  }
+});
