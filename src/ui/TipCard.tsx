@@ -10,23 +10,25 @@ import { Button } from './parts';
 export function TipCard(props: { id: TipId; text: string; t: Strings; theme: Theme; onGot: () => void; onSkip: () => void }) {
   const { t, theme } = props;
   const pointer = tipPointer(props.id);
+  // The card has its own colours so it stands apart from the page and its cards; its buttons follow them.
+  const onCard: Theme = { ...theme, text: theme.tipText, button: theme.tipButton, onButton: theme.onTipButton };
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface }]}>
+    <View style={[styles.card, { backgroundColor: theme.tip }]}>
       {/* The arrow: a small square turned into a diamond, half of it hidden behind the card, pointing at the control. */}
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={[
           styles.arrow,
-          { backgroundColor: theme.surface },
+          { backgroundColor: theme.tip },
           pointer.edge === 'top' ? styles.arrowTop : styles.arrowBottom,
           pointer.align === 'left' ? styles.arrowLeft : pointer.align === 'right' ? styles.arrowRight : styles.arrowMiddle,
         ]}
       />
-      <Text accessibilityLiveRegion="polite" style={[styles.text, { color: theme.text }]}>{props.text}</Text>
+      <Text accessibilityLiveRegion="polite" style={[styles.text, { color: theme.tipText }]}>{props.text}</Text>
       <View style={styles.row}>
-        <Button label={t.gotIt} theme={theme} onPress={props.onGot} />
-        <Button label={t.tipSkip} theme={theme} kind="quiet" onPress={props.onSkip} />
+        <Button label={t.gotIt} theme={onCard} onPress={props.onGot} />
+        <Button label={t.tipSkip} theme={onCard} kind="quiet" onPress={props.onSkip} />
       </View>
     </View>
   );

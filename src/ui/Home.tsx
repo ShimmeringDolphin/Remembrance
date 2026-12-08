@@ -367,7 +367,7 @@ export function Home(props: Props) {
         );
       }}
     />
-    {/* The add tip sits just above the box, outside the bar: the bar has the card's own colour, and the arrow needs room to show. */}
+    {/* The add tip sits just above the box, outside the bar, so its arrow has room to show. */}
     {tip === 'add' && <View style={styles.addTip}>{tipCard('add', t.tipAdd)}</View>}
     {addBar}
     </KeyboardAvoidingView>
