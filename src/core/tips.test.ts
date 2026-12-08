@@ -89,3 +89,11 @@ test('a new tip scrolls into view only when it is not already there', () => {
   // Never a negative offset.
   assert.equal(tipScrollTarget('top', 100, 140, 600, 700), 0);
 });
+
+test('a tip is always scrolled into view, even under a tall card or at a large font', () => {
+  // A card and its tip taller than the screen: the tip's bottom edge comes to the bottom of the screen, not the card's top to the top.
+  assert.equal(tipScrollTarget('bottom', 1000, 900, 0, 700), 1216);
+  // The visible area is small (a large font, with the add bar taking half the screen): the tip still ends up inside it.
+  const to = tipScrollTarget('bottom', 1000, 160, 0, 400)!;
+  assert.ok(1000 + 160 - to <= 400, 'the tip ends above the bottom of the visible area');
+});

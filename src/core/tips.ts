@@ -66,6 +66,7 @@ export function tipScrollTarget(edge: TipPointer['edge'], y: number, height: num
   const lead = (edge === 'top' ? 0.45 : 0.15) * viewport;
   const inView = y - offset >= lead / 2 && y + height - offset <= viewport;
   if (inView) return null;
-  const target = Math.max(0, Math.round(y - lead));
+  // Room above for the control, but never so much that the tip itself ends up below the visible area (a tall card, or a large font).
+  const target = Math.max(0, Math.round(Math.max(y - lead, y + height - viewport + 16)));
   return Math.abs(target - offset) < 4 ? null : target;
 }

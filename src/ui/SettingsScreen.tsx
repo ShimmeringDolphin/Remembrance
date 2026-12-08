@@ -1,6 +1,6 @@
 // Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
@@ -80,13 +80,14 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);
-  const viewport = useWindowDimensions().height * 0.8;
+  // The height of the scrolling area as drawn, which shrinks with a large font; 600 until it is measured.
+  const viewportHeight = useRef(600);
   const place = (id: TipId) => (y: number, height: number) => {
     const top = cardTops.current[id];
     // A tip under its card: show from the top of that card down to the tip. Otherwise: the tip with room for its control.
     const to = top !== undefined && top < y
-      ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewport)
-      : tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewport);
+      ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewportHeight.current)
+      : tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewportHeight.current);
     if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
   };
   const tipCard = (id: TipId, text: string) =>
@@ -162,6 +163,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
       </View>
       <ScrollView
         ref={scroller}
+        onLayout={(e) => { viewportHeight.current = e.nativeEvent.layout.height; }}
         contentContainerStyle={styles.wrap}
         onScrollEndDrag={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
         onMomentumScrollEnd={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
