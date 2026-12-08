@@ -82,15 +82,21 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const scrolled = useRef(0);
   const viewport = useWindowDimensions().height * 0.8;
   const place = (id: TipId) => (y: number, height: number) => {
-    const to = tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewport);
+    const top = cardTops.current[id];
+    // A tip under its card: show from the top of that card down to the tip. Otherwise: the tip with room for its control.
+    const to = top !== undefined && top < y
+      ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewport)
+      : tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewport);
     if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
   };
   const tipCard = (id: TipId, text: string) =>
     tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
   const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
-  const section = (title: string, children: ReactNode) => (
-    <View style={styles.block}>
+  // Where the card a tip explains starts, so the page can scroll to show the whole card with its tip (a tall card would otherwise scroll off the top).
+  const cardTops = useRef<Partial<Record<TipId, number>>>({});
+  const section = (title: string, children: ReactNode, tipFor?: TipId) => (
+    <View style={styles.block} onLayout={tipFor ? (e) => { cardTops.current[tipFor] = e.nativeEvent.layout.y; } : undefined}>
       <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>{title}</Text>
       <View style={[styles.card, { backgroundColor: theme.surface }]}>{children}</View>
     </View>
@@ -179,6 +185,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
             </>
           )}
         </>,
+        'when',
       )}
 
       {tipCard('when', t.tipWhen)}
@@ -197,6 +204,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           ))}
           {s.quiet.length < MAX_QUIET && <QuietAdder t={t} theme={theme} onAdd={(r) => set({ quiet: addQuiet(s.quiet, r) })} />}
         </>,
+        'quiet',
       )}
 
       {tipCard('quiet', t.tipQuiet)}
