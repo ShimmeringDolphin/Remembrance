@@ -6,6 +6,7 @@ import { Text } from './AppText';
 import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
+import { nextTip, SETTINGS_TIPS, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
@@ -20,6 +21,7 @@ import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
 import { OverflowMenu } from './OverflowMenu';
 import { QuietAdder } from './QuietAdder';
 import { TimeField } from './TimeField';
+import { TipCard } from './TipCard';
 
 const STEP = 30;
 
@@ -60,7 +62,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
   );
 }
 
-export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome> }) {
+export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome>; tips: TipState; onTip: (action: 'got' | 'skip', id: TipId) => void }) {
   const { t, theme, settings: s, onChange } = props;
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // From and until can never meet: an empty window would quietly stop every reminder.
@@ -73,6 +75,10 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
   // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
   const perDay = strip.stars.length;
+  // First-run tips for setting up: one at a time, each under the card it explains, shared with Home's OK and Skip tips.
+  const tip = nextTip(props.tips, SETTINGS_TIPS);
+  const tipCard = (id: TipId, text: string) =>
+    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
   const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
   const section = (title: string, children: ReactNode) => (
@@ -162,6 +168,8 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
         </>,
       )}
 
+      {tipCard('when', t.tipWhen)}
+
       {section(
         t.quietTitle,
         <>
@@ -177,6 +185,8 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           {s.quiet.length < MAX_QUIET && <QuietAdder t={t} theme={theme} onAdd={(r) => set({ quiet: addQuiet(s.quiet, r) })} />}
         </>,
       )}
+
+      {tipCard('quiet', t.tipQuiet)}
 
       {section(
         t.pace,
@@ -198,6 +208,8 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           {s.mode === 'hours' && toggle(t.morningPromptLabel, t.morningPromptHint, s.morningPrompt, (v) => set({ morningPrompt: v }))}
         </>,
       )}
+
+      {tipCard('pace', t.tipPace)}
 
       {section(t.sectionPrivacy, toggle(t.privateMode, t.privateModeHint, s.privateMode, (v) => set({ privateMode: v })))}
       {section(

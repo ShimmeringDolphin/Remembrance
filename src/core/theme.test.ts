@@ -28,6 +28,8 @@ const textPairs = (t: Theme): [string, string, string][] => [
   ['skyText on skyCard', t.skyText, t.skyCard],
   ['star on sky', t.star, t.sky],
   ['skyHead on sky', t.skyHead, t.sky],
+  ['tipText on tip', t.tipText, t.tip],
+  ['onTipButton on tipButton', t.onTipButton, t.tipButton],
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
@@ -43,3 +45,12 @@ for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
 test('contrast of black on white is 21', () => {
   assert.equal(Math.round(contrast('#000000', '#FFFFFF')), 21);
 });
+
+// A tip card must stand out from the page and from ordinary cards (3:1, the minimum for shapes that matter), so its arrow shows too.
+for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
+  test(`${name} theme: a tip card stands apart from the page and from other cards`, () => {
+    assert.ok(contrast(theme.tip, theme.background) >= 3, `tip on background ${contrast(theme.tip, theme.background).toFixed(2)}`);
+    assert.ok(contrast(theme.tip, theme.surface) >= 3, `tip on surface ${contrast(theme.tip, theme.surface).toFixed(2)}`);
+    assert.ok(contrast(theme.tipButton, theme.tip) >= 3, `tip button on tip ${contrast(theme.tipButton, theme.tip).toFixed(2)}`);
+  });
+}

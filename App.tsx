@@ -374,7 +374,7 @@ export default function App() {
     await rebook();
   };
 
-  // The first-run tips on Home: OK marks one seen, Skip tips switches them all off, Help can bring them back.
+  // The first-run tips on Home and Settings: OK marks one seen, Skip tips switches them all off, Help can bring them back.
   const changeTips = async (next: TipState) => {
     setTips(next);
     await data.setValue('tips', tipsToString(next));
@@ -472,7 +472,7 @@ export default function App() {
         ) : showWelcome ? (
           <Welcome t={t} theme={theme} language={settings.language} onLanguage={(language) => void changeSettings({ ...settings, language })} onKeep={keepFirst} />
         ) : screen === 'settings' ? (
-          <SettingsScreen t={t} theme={theme} settings={settings} onChange={changeSettings} onBack={() => setScreen('home')} onGo={setScreen} putAwayCount={points.filter((p) => p.archived).length} onBackup={backUp} onRestore={restore} testing={TESTING} onSamples={TESTING ? addVoiceSamples : undefined} />
+          <SettingsScreen t={t} theme={theme} settings={settings} onChange={changeSettings} onBack={() => setScreen('home')} onGo={setScreen} putAwayCount={points.filter((p) => p.archived).length} onBackup={backUp} onRestore={restore} testing={TESTING} onSamples={TESTING ? addVoiceSamples : undefined} tips={tips} onTip={answerTip} />
         ) : screen === 'putaway' ? (
           <PutAwayScreen t={t} theme={theme} points={points} onOpen={setOpenId} onBack={() => setScreen('settings')} />
         ) : screen === 'about' ? (

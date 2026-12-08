@@ -38,6 +38,12 @@ export interface Theme {
   skyCard: string;
   /** Text on a moment card (cards keep a light ground in both themes). */
   cardText: string;
+  /** First-run tip cards stand apart from the page and its cards: a night card by day, a starlight card by night. */
+  tip: string;
+  tipText: string;
+  /** The OK button on a tip card, and the text on it. */
+  tipButton: string;
+  onTipButton: string;
 }
 
 export const light: Theme = {
@@ -67,6 +73,10 @@ export const light: Theme = {
   onLong: '#FFFFFF',
   skyCard: '#1C2848',
   cardText: '#15212B',
+  tip: '#1C2848',
+  tipText: '#EEF0FA',
+  tipButton: '#FFF0C2',
+  onTipButton: '#101A33',
 };
 
 export const dark: Theme = {
@@ -96,6 +106,10 @@ export const dark: Theme = {
   onLong: '#0D1519',
   skyCard: '#131B33',
   cardText: '#E6EEEC',
+  tip: '#FFF0C2',
+  tipText: '#101A33',
+  tipButton: '#101A33',
+  onTipButton: '#FFF0C2',
 };
 
 export const themeFor = (scheme: string | null | undefined): Theme => (scheme === 'dark' ? dark : light);
