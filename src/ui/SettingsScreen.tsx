@@ -1,12 +1,12 @@
 // Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
-import { nextTip, SETTINGS_TIPS, type TipId, type TipState } from '../core/tips';
+import { nextTip, SETTINGS_TIPS, tipPointer, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
@@ -77,8 +77,16 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const perDay = strip.stars.length;
   // First-run tips for setting up: one at a time, each under the card it explains, shared with Home's OK and Skip tips.
   const tip = nextTip(props.tips, SETTINGS_TIPS);
+  // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolled = useRef(0);
+  const viewport = useWindowDimensions().height * 0.8;
+  const place = (id: TipId) => (y: number, height: number) => {
+    const to = tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewport);
+    if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
+  };
   const tipCard = (id: TipId, text: string) =>
-    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} /> : null;
+    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
   const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
   const section = (title: string, children: ReactNode) => (
@@ -146,7 +154,12 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.help, run: () => props.onGo('help') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.wrap}>
+      <ScrollView
+        ref={scroller}
+        contentContainerStyle={styles.wrap}
+        onScrollEndDrag={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+        onMomentumScrollEnd={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+      >
       <DayStripCard strip={strip} summary={fill(t.perDay, { n: perDay, from: s.mode === 'button' ? '00:00' : s.from, to: s.mode === 'button' ? '24:00' : s.to })} t={t} theme={theme} />
 
       {section(
@@ -188,6 +201,9 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
 
       {tipCard('quiet', t.tipQuiet)}
 
+      {/* Above its card, because the hours and the number of points are at the top of it. */}
+      {tipCard('pace', t.tipPace)}
+
       {section(
         t.pace,
         <>
@@ -208,8 +224,6 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           {s.mode === 'hours' && toggle(t.morningPromptLabel, t.morningPromptHint, s.morningPrompt, (v) => set({ morningPrompt: v }))}
         </>,
       )}
-
-      {tipCard('pace', t.tipPace)}
 
       {section(t.sectionPrivacy, toggle(t.privateMode, t.privateModeHint, s.privateMode, (v) => set({ privateMode: v })))}
       {section(

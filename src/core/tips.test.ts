@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { HOME_TIPS, markSeen, nextTip, NO_TIPS_SEEN, parseTips, SETTINGS_TIPS, skipAll, tipPointer, tipsToString, TIP_IDS } from './tips.ts';
+import { HOME_TIPS, markSeen, nextTip, NO_TIPS_SEEN, parseTips, SETTINGS_TIPS, skipAll, tipPointer, tipScrollTarget, tipsToString, TIP_IDS } from './tips.ts';
 
 test('tips come one at a time in order, each once', () => {
   let s = NO_TIPS_SEEN;
@@ -67,9 +67,25 @@ test('every tip has an arrow that points at its control', () => {
   assert.deepEqual(tipPointer('settings'), { edge: 'top', align: 'right' });
   assert.deepEqual(tipPointer('awake'), { edge: 'top', align: 'left' });
   assert.deepEqual(tipPointer('listen'), { edge: 'top', align: 'right' });
+  assert.deepEqual(tipPointer('pace'), { edge: 'bottom', align: 'left' }); // above its card, whose hours and points are at the top
+  assert.deepEqual(tipPointer('when'), { edge: 'top', align: 'left' });
   assert.deepEqual(tipPointer('latest'), { edge: 'bottom', align: 'middle' });
   // The add card sits above the box (arrow down at the left); Settings cards sit under the card they explain.
   assert.deepEqual(tipPointer('add'), { edge: 'bottom', align: 'left' });
-  for (const id of SETTINGS_TIPS) assert.deepEqual(tipPointer(id), { edge: 'top', align: 'left' });
+  for (const id of SETTINGS_TIPS) assert.deepEqual(tipPointer(id), id === 'pace' ? { edge: 'bottom', align: 'left' } : { edge: 'top', align: 'left' });
   for (const id of TIP_IDS) assert.ok(tipPointer(id));
+});
+
+test('a new tip scrolls into view only when it is not already there', () => {
+  // Already in view: leave the page alone.
+  assert.equal(tipScrollTarget('top', 400, 140, 200, 700), null);
+  // Far below: scroll so the tip, with room above for its control, is on screen.
+  assert.equal(tipScrollTarget('top', 1500, 140, 0, 700), 1290);
+  assert.equal(tipScrollTarget('bottom', 1500, 140, 0, 700), 1395);
+  // Scrolled past it: scroll back up.
+  assert.equal(tipScrollTarget('top', 300, 140, 900, 700), 90);
+  // At the top of the page and the tip is first: nothing to do.
+  assert.equal(tipScrollTarget('top', 8, 140, 0, 700), null);
+  // Never a negative offset.
+  assert.equal(tipScrollTarget('top', 100, 140, 600, 700), 0);
 });

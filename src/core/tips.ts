@@ -42,7 +42,7 @@ export const skipAll = (): TipState => ({ off: true, seen: [] });
  * Where the small arrow on a tip card sits, so it points at the control the tip explains.
  * `edge` is the side of the card the arrow grows from (top: the control is above the card; bottom: below it).
  * `align` is where along that edge: the menu and Listen button sit at the right, the Awake/Asleep toggle at the left, the latest button in the middle.
- * The add tip sits just above the box it explains (arrow down, at the left where the box starts); the Settings tips sit under the card they explain (arrow up, at the left where its choices start).
+ * The add tip sits just above the box it explains (arrow down, at the left where the box starts); so does the How often tip, above its card, whose hours and number of points are at the top (arrow down, at the left); the other Settings tips sit under the card they explain (arrow up, at the left where its choices start).
  */
 export interface TipPointer {
   edge: 'top' | 'bottom';
@@ -50,8 +50,22 @@ export interface TipPointer {
 }
 export const tipPointer = (id: TipId): TipPointer =>
   id === 'add' ? { edge: 'bottom', align: 'left' }
-  : id === 'when' || id === 'quiet' || id === 'pace' ? { edge: 'top', align: 'left' }
+  : id === 'pace' ? { edge: 'bottom', align: 'left' }
+  : id === 'when' || id === 'quiet' ? { edge: 'top', align: 'left' }
   : id === 'settings' ? { edge: 'top', align: 'right' }
   : id === 'awake' ? { edge: 'top', align: 'left' }
   : id === 'listen' ? { edge: 'top', align: 'right' }
   : { edge: 'bottom', align: 'middle' };
+
+/**
+ * Where to scroll so a new tip and the control it explains are both on screen: the offset to scroll to, or null to leave the page where it is
+ * (the tip is already in view, or the page is already there). `y` and `height` are the card's place in the scrolling content, `offset` is how far the page
+ * is scrolled now and `viewport` how tall the scrolling area is. A tip with its arrow up explains a control above it, so it is left more room above.
+ */
+export function tipScrollTarget(edge: TipPointer['edge'], y: number, height: number, offset: number, viewport: number): number | null {
+  const lead = (edge === 'top' ? 0.3 : 0.15) * viewport;
+  const inView = y - offset >= lead / 2 && y + height - offset <= viewport;
+  if (inView) return null;
+  const target = Math.max(0, Math.round(y - lead));
+  return Math.abs(target - offset) < 4 ? null : target;
+}
