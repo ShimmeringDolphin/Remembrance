@@ -31,10 +31,13 @@ test('the library licence list covers every direct dependency, at the version in
 });
 
 test('the Android components list has its groups and the licence texts they need', async () => {
-  const { ANDROID_GROUPS, APACHE_TEXT, MIT_TEXT } = await import('../androidLicences.ts');
+  const { ANDROID_GROUPS, APACHE_TEXT, BOLTS_TEXT, MIT_TEXT, PROTOBUF_TEXT } = await import('../androidLicences.ts');
   assert.deepEqual(ANDROID_GROUPS.map((g) => g.licence.split(' ')[0]), ['Apache', 'MIT', 'BSD', 'Google']);
   assert.ok(ANDROID_GROUPS.every((g) => g.items.length > 0 && g.items.every((i) => i.trim() !== '')));
   assert.ok(APACHE_TEXT.startsWith('                                 Apache License') && APACHE_TEXT.includes('Version 2.0, January 2004') && APACHE_TEXT.length > 10000);
+  // The two BSD libraries named in the list carry their full licence text, with the copyright holder each project names.
+  assert.ok(BOLTS_TEXT.includes('Copyright (c) 2013-present, Facebook, Inc.') && BOLTS_TEXT.includes('Redistributions in binary form must reproduce the above copyright notice'));
+  assert.ok(PROTOBUF_TEXT.includes('Copyright 2008 Google Inc.') && PROTOBUF_TEXT.includes('Redistributions in binary form must reproduce the above'));
   assert.ok(MIT_TEXT.includes('Permission is hereby granted, free of charge') && MIT_TEXT.includes('THE SOFTWARE IS PROVIDED "AS IS"'));
 });
 
