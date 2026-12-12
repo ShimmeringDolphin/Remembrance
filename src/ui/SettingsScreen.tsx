@@ -1,11 +1,12 @@
 // Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
+import { nextTip, SETTINGS_TIPS, tipPointer, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
@@ -20,6 +21,7 @@ import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
 import { OverflowMenu } from './OverflowMenu';
 import { QuietAdder } from './QuietAdder';
 import { TimeField } from './TimeField';
+import { TipCard } from './TipCard';
 
 const STEP = 30;
 
@@ -60,7 +62,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
   );
 }
 
-export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome> }) {
+export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome>; tips: TipState; onTip: (action: 'got' | 'skip', id: TipId) => void }) {
   const { t, theme, settings: s, onChange } = props;
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   // From and until can never meet: an empty window would quietly stop every reminder.
@@ -73,10 +75,29 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
   // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
   const perDay = strip.stars.length;
+  // First-run tips for setting up: one at a time, each under the card it explains, shared with Home's OK and Skip tips.
+  const tip = nextTip(props.tips, SETTINGS_TIPS);
+  // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolled = useRef(0);
+  // The height of the scrolling area as drawn, which shrinks with a large font; 600 until it is measured.
+  const viewportHeight = useRef(600);
+  const place = (id: TipId) => (y: number, height: number) => {
+    const top = cardTops.current[id];
+    // A tip under its card: show from the top of that card down to the tip. Otherwise: the tip with room for its control.
+    const to = top !== undefined && top < y
+      ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewportHeight.current)
+      : tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewportHeight.current);
+    if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
+  };
+  const tipCard = (id: TipId, text: string) =>
+    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
   const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
-  const section = (title: string, children: ReactNode) => (
-    <View style={styles.block}>
+  // Where the card a tip explains starts, so the page can scroll to show the whole card with its tip (a tall card would otherwise scroll off the top).
+  const cardTops = useRef<Partial<Record<TipId, number>>>({});
+  const section = (title: string, children: ReactNode, tipFor?: TipId) => (
+    <View style={styles.block} onLayout={tipFor ? (e) => { cardTops.current[tipFor] = e.nativeEvent.layout.y; } : undefined}>
       <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>{title}</Text>
       <View style={[styles.card, { backgroundColor: theme.surface }]}>{children}</View>
     </View>
@@ -140,7 +161,13 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.help, run: () => props.onGo('help') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.wrap}>
+      <ScrollView
+        ref={scroller}
+        onLayout={(e) => { viewportHeight.current = e.nativeEvent.layout.height; }}
+        contentContainerStyle={styles.wrap}
+        onScrollEndDrag={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+        onMomentumScrollEnd={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+      >
       <DayStripCard strip={strip} summary={fill(t.perDay, { n: perDay, from: s.mode === 'button' ? '00:00' : s.from, to: s.mode === 'button' ? '24:00' : s.to })} t={t} theme={theme} />
 
       {section(
@@ -160,7 +187,10 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
             </>
           )}
         </>,
+        'when',
       )}
+
+      {tipCard('when', t.tipWhen)}
 
       {section(
         t.quietTitle,
@@ -176,7 +206,13 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
           ))}
           {s.quiet.length < MAX_QUIET && <QuietAdder t={t} theme={theme} onAdd={(r) => set({ quiet: addQuiet(s.quiet, r) })} />}
         </>,
+        'quiet',
       )}
+
+      {tipCard('quiet', t.tipQuiet)}
+
+      {/* Above its card, because the hours and the number of points are at the top of it. */}
+      {tipCard('pace', t.tipPace)}
 
       {section(
         t.pace,
