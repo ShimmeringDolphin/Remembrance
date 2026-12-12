@@ -1,52 +1,33 @@
-# YaadOM (repo: Remembrance)
+# Memory Sky (fresh start)
 
-A study aid for iPhone, iPad and Android. It repeats the user's own short points many times a day. Read `docs/SPEC.md` first: it is the source of truth for behaviour, and `src/core/types.ts` is the source of truth for the data model.
+A calm study aid for iPhone, iPad and Android that brings the user's own short points back through the day. Read `docs/PRODUCT.md` (why) and `docs/SPEC.md` (behaviour) first; `src/core/types.ts` is the data model.
+
+## Design principles (check every feature against them)
+
+Serve the passive user first: someone who writes a few lines and never taps or configures anything. The reminder must be complete on its own, goodwill is protected (quiet, few, no guilt words), content stays fresh, and smart or recall features are opt-in with plain repetition as the fallback.
 
 ## How to work
 
-- **Plan thoroughly, then audit the plan.** Before building anything non-trivial, write the plan and review it as a sceptic would: what could be wrong, what was left out, what it costs in battery, memory, privacy and complexity. Say what the audit changed.
-- **Assume nothing; verify.** Check Expo, React Native and library APIs against the current docs for the installed SDK (see `AGENTS.md`) instead of memory. Run the checks below after every change, and say exactly what ran and what did not. Never say something works on a phone unless it was run on one.
-- **Security, power and memory come first.** Treat them as requirements, not polish (rules below).
-- **Ask before irreversible or outward-facing steps**: setting the iOS bundle ID or Android package name (permanent once published), adding a dependency that touches the network or collects data, store listings, and anything involving accounts or money.
-- Keep pull requests small and stacked only when needed; say in each one what is not included and what was not tested on a device.
+- Plan, then audit the plan as a sceptic (battery, memory, privacy, complexity, the passive user). Say what the audit changed.
+- Verify Expo and library APIs against the installed SDK (`AGENTS.md`), not memory. Never claim something works on a phone unless it ran on one.
+- Ask before irreversible or outward-facing steps: bundle ID or package name, any dependency that touches the network or collects data, store listings, accounts or money.
 
-## Checks (run before every push)
+## Checks (before every push)
 
 ```bash
 npm ci
-npx tsc --noEmit                                   # typecheck, strict
-npm test                                           # unit tests (node:test), in src/core
-npx expo export --platform android --output-dir /tmp/yaadom-export   # confirms it bundles
+npx tsc --noEmit
+npm test
+npx expo export --platform android --output-dir /tmp/yaadom-export
 ```
 
-Add unit tests for pure logic as soon as it exists, especially the reminder scheduler (frequency, active hours, quiet hours, Awake/Sleep, the iOS 64-notification limit). Fix a bug with a test that fails first.
+Pure logic gets unit tests (node:test). Fix a bug with a test that fails first. The owner is in India (UTC+5:30): also run `TZ=Asia/Kolkata npm test`, since time logic can pass in UTC and fail there.
 
-## Security and privacy
+## Rules
 
-- Local-first: no account, no server, no analytics, no ads, no third-party SDKs. Do not add network calls without asking.
-- Never log point text or put it in crash reports, URLs or analytics. Notification text must respect private mode (show only a count).
-- Secrets and keys go in Keychain or Keystore through expo-secure-store, never in the database, code or git.
-- Points are stored unencrypted until a development build with SQLCipher exists; do not claim they are encrypted before then.
-- Use parameter binding for every SQL query. Never build SQL from user text.
-- Request the minimum permissions (notifications only unless the spec says more).
-
-## Power and memory
-
-- No background service, polling, wake locks, location or network. Reminders are OS-scheduled local notifications.
-- Android: no exact-alarm permission. Rebook notifications only on app open, answering a reminder, changing a point or setting, or an OS background refresh, in one transaction.
-- Sleep and out-of-hours leave nothing scheduled. Respect the minimum interval and the iOS limit of 64 scheduled notifications.
-- Use virtualised lists, load only what is on screen, no large media, release speech and other resources after use.
-- Any feature that adds timers, listeners or background tasks needs a note in its PR on the cost and how it was measured.
-
-## Code conventions
-
-- Files in `src/core` are plain TypeScript with no Expo or React Native imports so `npm test` can run them under Node. Relative runtime imports inside `src/core` need the `.ts` extension (type-only imports do not).
-- Expo with TypeScript, strict mode. Add packages with `npx expo install`; if that is blocked, use the versions in `node_modules/expo/bundledNativeModules.json`.
-- Database changes are versioned migrations in `src/db/database.ts` using `PRAGMA user_version`. Never edit a migration that has shipped; add a new one. Update `src/core/types.ts` and `docs/SPEC.md` in the same PR as the change.
-- Single-line points today, but keep `kind`, `prompt` and `answer` so question-and-answer points can be added without a rewrite.
-- All user-visible text goes through `src/i18n/strings.ts` in English, Hindi and Gujarati. Hindi and Gujarati text needs review by a native speaker before release. No hard-coded strings in components.
-- Colours come from `src/theme/calmStudy.ts` (light and dark). Keep screens simple and readable; accessibility labels on every button.
-
-## Git
-
-- Branch from `main`, commit with clear messages, open a pull request for review. Never push to `main`, rewrite shared history or skip checks.
+- Local-first: no account, server, analytics, ads or third-party SDKs. Never log point text.
+- Bound parameters for every SQL query. Migrations are versioned; never edit a shipped one.
+- No background service, polling, timers or wake locks. Reminders are OS-scheduled; at most 60 booked; no exact-alarm permission.
+- `src/core` is plain TypeScript with no Expo or React Native imports; relative runtime imports there use `.ts`.
+- All visible text goes through `src/i18n/strings.ts` (English, Hindi, Gujarati; the latter two need native review). Colours come from `src/theme/calmStudy.ts`. Accessibility labels on every control.
+- Branch, commit clearly, open a pull request. Never push to `main`.

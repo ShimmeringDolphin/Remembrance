@@ -1,34 +1,24 @@
-# YaadOM
+# Memory Sky
 
-(Repository name: Remembrance. The app name can change later.)
-
-A study aid for iPhone, iPad and Android that repeats your own short "points of remembrance" many times through the day, so what you want to learn stays in mind. It is not a to-do reminder: repetition is the whole point.
-
-Status: early development. You can add, edit, archive and list points (Daily and Long-term), stored on the phone. Reminders are scheduled as local notifications (hourly by default, 7:00 AM to 10:00 PM), with an Awake/Sleep button and a Settings screen for frequency, active hours, notification style and private mode. Not built yet: the Review now screen (tapping a notification just opens the app), Remembered / Again soon buttons, quiet hours settings, spoken delivery and the app lock. Points are not yet encrypted (see docs/SPEC.md).
-
-## Run it
+Write a short line once. Memory Sky brings it back to you as quiet notifications through the day, a few points at a time. Nothing to tick off.
 
 ```bash
-npm install
-npx expo start      # then open in Expo Go on your phone
-npx tsc --noEmit    # typecheck
+npm ci
+npx expo start        # scan the QR code with Expo Go (SDK 58)
+npm test              # unit tests
 ```
 
-Bundle ID (iOS) and package name (Android) are not set yet. They will be chosen, neutral and permanent, before the first store build.
+See `docs/PRODUCT.md` for why it works this way and `docs/SPEC.md` for exact behaviour.
 
-## How it works
+Local notifications need a real phone; Expo Go on Android may limit them, so a development build is the reliable way to test reminders.
 
-- You write short points (one line each for now).
-- Each point is **Daily** (what you are drilling now) or **Long-term** (kept fresh, repeated more gently). You move a point from Daily to Long-term yourself.
-- Points repeat through your active hours. Set one default frequency for all points, or a frequency per point (every N minutes or hours, or N times a day).
-- Delivery: local notifications (with "Remembered" and "Again soon" buttons), a widget, and optional spoken reminders.
-- Languages in v1: English, Hindi, Gujarati.
-- Local-first and private: everything stays on the phone, encrypted, with an optional biometric lock. No account.
+## Test build on an Android phone (Memory Sky)
 
-## Docs
+Expo Go handles notification taps itself, so test reminders in a standalone build. It uses the app ID `io.github.shimmeringdolphin.memorysky` (the `preview` profile builds a test APK with the testing flag; the `production` profile builds the store bundle).
 
-- [docs/SPEC.md](docs/SPEC.md): stack, data model, scheduling, screens, security, phases, open questions.
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
+```
 
-## Planned stack
-
-Expo (React Native, TypeScript) with expo-notifications, expo-speech, expo-sqlite (encrypted), expo-secure-store and expo-local-authentication.
+The first build asks to create the project on your Expo account and to generate an Android keystore; say yes to both. When it finishes, open the link or scan the QR code on the phone to install the APK.
