@@ -48,7 +48,27 @@ export function TipCard(props: {
   );
 }
 
+/** A help note that is not tied to one control (battery help): same colours and buttons as a tip, but no arrow, so it reads as help and not as one of the page's own cards. */
+export function HelpNote(props: {
+  title: string; paragraphs: string[]; theme: Theme;
+  primary: { label: string; onPress: () => void }; secondary: { label: string; onPress: () => void };
+}) {
+  const { theme } = props;
+  const onCard: Theme = { ...theme, text: theme.tipText, button: theme.tipButton, onButton: theme.onTipButton };
+  return (
+    <View style={[styles.card, { backgroundColor: theme.tip }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: theme.tipText }]}>{props.title}</Text>
+      {props.paragraphs.map((p) => <Text key={p} style={[styles.text, { color: theme.tipText }]}>{p}</Text>)}
+      <View style={styles.row}>
+        <Button label={props.primary.label} theme={onCard} onPress={props.primary.onPress} />
+        <Button label={props.secondary.label} theme={onCard} kind="quiet" onPress={props.secondary.onPress} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  title: { fontSize: 16, fontWeight: '700' },
   card: { borderRadius: 14, padding: 14, gap: 8 },
   roomTop: { marginTop: 12 },
   roomBottom: { marginBottom: 12 },

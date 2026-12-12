@@ -20,7 +20,7 @@ import { SkyMark } from './SkyMark';
 import type { Status } from '../core/awake';
 import { clock } from './clock';
 import { nextTip, tipPointer, tipScrollTarget, type TipId, type TipState } from '../core/tips';
-import { TipCard } from './TipCard';
+import { HelpNote, TipCard } from './TipCard';
 import { Button, Card, Choice } from './parts';
 import { DayLineCard } from './DayLineCard';
 import { Star } from './Star';
@@ -232,26 +232,22 @@ export function Home(props: Props) {
         </Card>
       )}
       {props.lateTip && (
-        <Card theme={theme}>
-          <Text accessibilityRole="header" style={[styles.tipTitle, { color: theme.text }]}>{t.lateTipTitle}</Text>
-          <Text style={[styles.note, { color: theme.muted }]}>{t.lateTipBody}</Text>
-          {props.samsung && <Text style={[styles.note, { color: theme.muted }]}>{t.lateTipSamsung}</Text>}
-          <View style={styles.row}>
-            <Button label={t.openBattery} theme={theme} kind="plain" onPress={() => props.onLateTip(true)} />
-            <Button label={t.notNow} theme={theme} kind="quiet" onPress={() => props.onLateTip(false)} />
-          </View>
-        </Card>
+        <HelpNote
+          theme={theme}
+          title={t.lateTipTitle}
+          paragraphs={[t.lateTipBody, ...(props.samsung ? [t.lateTipSamsung] : [])]}
+          primary={{ label: t.openBattery, onPress: () => props.onLateTip(true) }}
+          secondary={{ label: t.notNow, onPress: () => props.onLateTip(false) }}
+        />
       )}
       {props.batteryTip && !props.lateTip && (
-        <Card theme={theme}>
-          <Text style={[styles.tipTitle, { color: theme.text }]}>{t.batteryTipTitle}</Text>
-          <Text style={[styles.note, { color: theme.muted }]}>{t.batteryTipBody}</Text>
-          {props.samsung && <Text style={[styles.note, { color: theme.muted }]}>{t.lateTipSamsung}</Text>}
-          <View style={styles.row}>
-            <Button label={t.openBattery} theme={theme} kind="plain" onPress={() => props.onBatteryTip(true)} />
-            <Button label={t.gotIt} theme={theme} kind="quiet" onPress={() => props.onBatteryTip(false)} />
-          </View>
-        </Card>
+        <HelpNote
+          theme={theme}
+          title={t.batteryTipTitle}
+          paragraphs={[t.batteryTipBody, ...(props.samsung ? [t.lateTipSamsung] : [])]}
+          primary={{ label: t.openBattery, onPress: () => props.onBatteryTip(true) }}
+          secondary={{ label: t.gotIt, onPress: () => props.onBatteryTip(false) }}
+        />
       )}
 
       {showLatest && tipCard('latest', t.tipLatest)}
@@ -404,7 +400,6 @@ const styles = StyleSheet.create({
   half: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   halfText: { fontSize: 16, fontWeight: '700' },
   note: { fontSize: 15, lineHeight: 22 },
-  tipTitle: { fontSize: 16, fontWeight: '700' },
   input: { flex: 1, minHeight: 48, maxHeight: 120, fontSize: 17, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 10, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
