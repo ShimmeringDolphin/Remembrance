@@ -9,7 +9,7 @@ import type { Language } from '../core/types';
 import { BRAND, FEEDBACK_EMAIL, MADE_BY, PRIVACY_POLICY, SURVEY_URL, TRANSLATION_REVIEW } from '../config';
 import { fill, type Strings } from '../i18n/strings';
 import { FONT_CREDITS, OFL_TEXT } from '../licences';
-import { ANDROID_GROUPS, APACHE_TEXT, MIT_TEXT } from '../androidLicences';
+import { ANDROID_GROUPS, APACHE_TEXT, BOLTS_TEXT, MIT_TEXT, PROTOBUF_TEXT } from '../androidLicences';
 import { LIBRARY_LICENCES } from '../licenceList';
 import type { Theme } from '../theme/calmStudy';
 import { APP_VERSION } from '../appInfo';
@@ -89,6 +89,8 @@ export function AboutScreen(props: { t: Strings; theme: Theme; language: Languag
             ))}
             <Text selectable style={[styles.small, muted]}>{MIT_TEXT}</Text>
             <Text selectable style={[styles.small, muted]}>{APACHE_TEXT}</Text>
+            <Text selectable style={[styles.small, muted]}>{BOLTS_TEXT}</Text>
+            <Text selectable style={[styles.small, muted]}>{PROTOBUF_TEXT}</Text>
           </Card>
         )}
       </ScrollView>
