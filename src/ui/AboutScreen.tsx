@@ -13,9 +13,10 @@ import { ANDROID_GROUPS, APACHE_TEXT, BOLTS_TEXT, MIT_TEXT, PROTOBUF_TEXT } from
 import { LIBRARY_LICENCES } from '../licenceList';
 import type { Theme } from '../theme/calmStudy';
 import { APP_VERSION } from '../appInfo';
+import { OverflowMenu } from './OverflowMenu';
 import { Button, Card, Header } from './parts';
 
-export function AboutScreen(props: { t: Strings; theme: Theme; language: Language; handful: number; onBack: () => void }) {
+export function AboutScreen(props: { t: Strings; theme: Theme; language: Language; handful: number; onBack: () => void; onGo: (screen: 'home' | 'settings' | 'help') => void }) {
   const { t, theme } = props;
   const [fonts, setFonts] = useState(false);
   const [libraries, setLibraries] = useState(false);
@@ -29,7 +30,9 @@ export function AboutScreen(props: { t: Strings; theme: Theme; language: Languag
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={styles.pinned}>
-        <Header title={t.aboutTitle} backLabel={t.back} onBack={props.onBack} color={theme.text} titleColor={theme.text} />
+        <Header title={t.aboutTitle} backLabel={t.back} onBack={props.onBack} color={theme.text} titleColor={theme.text}
+          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.settings, run: () => props.onGo('settings') }, { label: t.help, run: () => props.onGo('help') }]} />}
+        />
       </View>
       <ScrollView contentContainerStyle={styles.wrap}>
         <Card theme={theme}>
