@@ -15,7 +15,7 @@
     "android": {
       "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#FAF7F0",
+        "backgroundColor": "#101A33",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
