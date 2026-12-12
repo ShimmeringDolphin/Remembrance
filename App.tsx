@@ -209,11 +209,14 @@ export default function App() {
   }, [rebook]);
 
   const openLatest = async () => {
-    // Rebook first, so the button never opens an older reminder than the newest one that came.
-    const latest = (await rebook()) ?? lastShown;
+    // The button shows the newest reminder the app knows about (every open and every arriving reminder already moved it on),
+    // so open that at once and rebook after, instead of making the user look at Home for about two seconds first.
+    // With nothing known yet, rebook first to find it.
+    const latest = lastShown ?? (await rebook());
     if (!latest) return;
     setMomentIds(latest.pointIds);
     setSeenShown(latest.at);
+    if (lastShown) void rebook();
     await data.setValue('seenShown', latest.at);
     void dismissSeen(latest.at);
   };
