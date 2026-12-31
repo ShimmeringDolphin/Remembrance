@@ -14,13 +14,16 @@ export function freshIds(latest: Booked | null, now: Date, minutes: number = FRE
   return new Set(latest.pointIds);
 }
 
-/** The points of a moment, in reminder order; missing and put-away points are left out. */
-export function momentPoints(ids: readonly string[], points: readonly Point[]): Point[] {
+/**
+ * The points of a moment, in reminder order; missing and put-away points are left out. Once it is `open`, a point
+ * put away meanwhile (a Daily point whose last day ended) stays until the moment is closed.
+ */
+export function momentPoints(ids: readonly string[], points: readonly Point[], open = false): Point[] {
   const byId = new Map(points.map((p) => [p.id, p]));
   const out: Point[] = [];
   for (const id of new Set(ids)) {
     const p = byId.get(id);
-    if (p && !p.archived) out.push(p);
+    if (p && (open || !p.archived)) out.push(p);
   }
   return out;
 }

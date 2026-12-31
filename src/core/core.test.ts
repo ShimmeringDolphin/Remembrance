@@ -231,6 +231,8 @@ test('a moment glows on Home for 90 minutes after its reminder, then stops', () 
 test('a moment keeps reminder order, skips put-away and missing points; stars only grow', () => {
   const pts = [point('a'), point('b', { archived: true }), point('c', { appearances: 4 })];
   assert.deepEqual(momentPoints(['c', 'b', 'zz', 'a', 'c'], pts).map((p) => p.id), ['c', 'a']);
+  // Once open, a point put away meanwhile stays until the moment is closed; a deleted one does not.
+  assert.deepEqual(momentPoints(['c', 'b', 'zz', 'a', 'c'], pts, true).map((p) => p.id), ['c', 'b', 'a']);
   const g = starGrowth(pts[2]);
   assert.ok(g.to > g.from);
   assert.equal(starGrowth(point('new')).from, starGrowth(point('new')).to);

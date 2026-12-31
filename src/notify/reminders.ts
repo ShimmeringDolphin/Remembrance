@@ -3,7 +3,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { bookReminders } from '../core/booking';
+import { bookReminders, countPassed } from '../core/booking';
 import { reminderData } from '../core/lateness';
 import { emptyShown, olderShown, shownFor } from '../core/moment';
 import { MAX_BOOKED, MAX_BOOKED_ANDROID } from '../core/planner';
@@ -67,7 +67,30 @@ export async function askPermission(): Promise<Permission> {
 }
 
 /** Rebooks every reminder. One run at a time; a call that arrives during a run makes one more run with the newest settings. */
-export const syncReminders = serialLatest<Settings>((settings) => rebook(settings));
+export const syncReminders = serialLatest<Settings>(async (settings) => {
+  syncing = true;
+  try {
+    await counting;
+    await rebook(settings);
+  } finally {
+    syncing = false;
+  }
+});
+
+// Counting and rebooking both read and rewrite the stored list, so they never overlap.
+let syncing = false;
+let counting: Promise<void> | null = null;
+
+/** Counts the reminders that have come, without rebooking. A rebook that is already running does it anyway. Never throws. */
+export function countCome(): Promise<void> {
+  if (syncing) return Promise.resolve();
+  counting ??= countPassed({ readBooked: () => getValue('booked'), record: recordAppearances }, new Date())
+    .then(() => undefined, () => undefined)
+    .finally(() => {
+      counting = null;
+    });
+  return counting;
+}
 
 async function rebook(settings: Settings): Promise<void> {
   const t = strings(settings.language);

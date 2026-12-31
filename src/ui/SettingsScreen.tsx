@@ -14,7 +14,7 @@ import { shiftTime } from '../core/time';
 import type { Language, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
-import { chosenVoices, voiceCounts } from '../notify/voice';
+import { chosenVoices, forgetVoices, voiceCounts } from '../notify/voice';
 import type { Theme } from '../theme/calmStudy';
 import { Button, Choice, Header } from './parts';
 import { DayStripCard } from './DayStripCard';
@@ -36,6 +36,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
   const load = useCallback(async () => {
     try {
       setInfo(await readBooked());
+      forgetVoices(); // Refresh asks the engine again
       setVoices(await voiceCounts());
       const c = await chosenVoices();
       setUsed({ en: c.en ?? '-', hi: c.hi ?? '-', gu: c.gu ?? '-' });

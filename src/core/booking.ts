@@ -53,6 +53,17 @@ export interface BookingResult {
   aborted: boolean;
 }
 
+/**
+ * Counts the reminders whose time has passed, without touching what the phone has booked. Quick, so it can run
+ * while a tapped reminder is opening; the full rebook, which finds them already counted, comes after.
+ */
+export async function countPassed(deps: Pick<BookingDeps, 'readBooked' | 'record'>, now: Date): Promise<number> {
+  const booked = parseBooked(await deps.readBooked());
+  const c = countAppearances(booked, now);
+  if (c.passed > 0) await deps.record(c.counts, c.lastAt, c.passed, c.latest, booked.filter((b) => Date.parse(b.at) > now.getTime()));
+  return c.passed;
+}
+
 export async function bookReminders(deps: BookingDeps, settings: Settings, now: Date, limit: number, text: ContentText, promptText?: PromptText): Promise<BookingResult> {
   // Asleep always wins. The owner asked for silence, so clear every reminder first, before anything that
   // could fail (database, permission), and check that the phone really let go of them.

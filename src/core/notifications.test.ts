@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { parseBooked, type Booked } from './appearances.ts';
 import { serialLatest } from './serialLatest.ts';
 import { bookedTimes } from './diagnostics.ts';
-import { bookReminders, type BookingDeps, type Reminder } from './booking.ts';
+import { bookReminders, countPassed, type BookingDeps, type Reminder } from './booking.ts';
 import { arrivals, judgeTiming, LATE_MINUTES, reminderData, showTimingTip, TIP_PAUSE_DAYS, type Presented } from './lateness.ts';
 import { MAX_BOOKED, MAX_BOOKED_ANDROID } from './planner.ts';
 import { idsFromData, momentPoints } from './moment.ts';
@@ -433,4 +433,24 @@ test('Points per reminder: notification, stored reminders and moment all follow 
   // Private mode: only a count, whatever the handful.
   await phone.run({ ...defaultSettings('en'), handful: 5, privateMode: true }, now);
   for (const s of phone.scheduled) assert.ok(!s.body.includes('words of') && s.body.includes('5'));
+});
+
+test('counting without rebooking: passed reminders are counted once, and the later rebook does not count them again', async () => {
+  const phone = new FakePhone(twoPoints());
+  await phone.run(defaultSettings('en'), at(5, 6));
+  const booked = phone.scheduled.length;
+  const passed: number[] = [];
+  const deps = phone.deps();
+  deps.record = async (_c, _l, n, _latest, future) => {
+    passed.push(n);
+    phone.kvBooked = JSON.stringify(future);
+  };
+  const now = at(5, 12, 30);
+  const n = await countPassed(deps, now);
+  assert.ok(n >= 5, String(n));
+  assert.equal(await countPassed(deps, now), 0);
+  assert.equal(phone.scheduled.length, booked); // what the phone holds is untouched
+  assert.ok(parseBooked(phone.kvBooked).every((b: Booked) => Date.parse(b.at) > now.getTime()));
+  await bookReminders(deps, defaultSettings('en'), now, MAX_BOOKED_ANDROID, text);
+  assert.deepEqual(passed, [n, 0]);
 });

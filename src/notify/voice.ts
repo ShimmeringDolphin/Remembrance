@@ -43,8 +43,13 @@ export function speakAll(texts: readonly string[], language: Language, onEnd?: (
         (run, done) => {
           // If Android closed the phone's speech engine and this app lost its link, the library never says "done";
           // the guard then ends the part itself, so a card is never held up for ever.
-          const g = guardSpeech(done, START_SPEECH_MS, maxSpeechMs(run.text.length));
-          Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onStart: () => { g.started(); onStart?.(); }, onDone: g.finish, onStopped: g.finish, onError: g.finish });
+          let began = false;
+          const over = () => {
+            if (!began) forgetVoices(); // the engine may be gone: ask it again next time
+            done();
+          };
+          const g = guardSpeech(over, START_SPEECH_MS, maxSpeechMs(run.text.length));
+          Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onStart: () => { began = true; g.started(); onStart?.(); }, onDone: g.finish, onStopped: g.finish, onError: g.finish });
         },
         alive,
         () => (gapMs > 0 && k + 1 < texts.length ? void setTimeout(() => playText(k + 1), gapMs) : playText(k + 1)),
@@ -54,13 +59,38 @@ export function speakAll(texts: readonly string[], language: Language, onEnd?: (
   });
 }
 
-/** The phone engine's voices (empty if it cannot say). Asked each time, because the user can change the engine. */
-async function phoneVoices(): Promise<VoiceInfo[]> {
-  try {
-    return await Speech.getAvailableVoicesAsync();
-  } catch {
-    return [];
-  }
+/** Longest wait for the engine to list its voices, so a card is never held for ever by an engine that does not answer. */
+const VOICES_MS = 20000;
+let listed: Promise<VoiceInfo[]> | null = null;
+
+/**
+ * The phone engine's voices (empty if it cannot say). The list is long and slow to fetch, and one card needs it three
+ * times, so it is asked for once and kept until the app leaves the screen, where the user can change the engine.
+ */
+function phoneVoices(): Promise<VoiceInfo[]> {
+  if (listed) return listed;
+  const asked = new Promise<VoiceInfo[]>((resolve) => {
+    const limit = setTimeout(() => resolve([]), VOICES_MS);
+    Speech.getAvailableVoicesAsync()
+      .catch(() => [])
+      .then((voices) => {
+        clearTimeout(limit);
+        resolve(voices);
+      });
+  });
+  listed = asked;
+  void asked.then((voices) => {
+    if (voices.length === 0 && listed === asked) listed = null;
+  });
+  return asked;
+}
+
+/** Starts the phone's speech engine ahead of the first line, which is the slow part. Says nothing. */
+export const warmVoice = (): void => void phoneVoices();
+
+/** Forgets the kept list of voices; the next line asks the engine again. */
+export function forgetVoices(): void {
+  listed = null;
 }
 
 /** The voice chosen for each language, for the test panel (undefined: none listed, the engine decides). */
@@ -91,15 +121,12 @@ export function say(p: Pick<Point, 'text' | 'voice'>, language: Language, onEnd?
   } else speak(p.text, language, onEnd, onStart);
 }
 
-/** How many voices the phone's current speech engine offers for each language (null if it cannot say). */
+/** How many voices the phone's current speech engine offers for each language (null if it lists none). */
 export async function voiceCounts(): Promise<Record<Language, number> | null> {
-  try {
-    const voices = await Speech.getAvailableVoicesAsync();
-    const count = (code: string) => voices.filter((v) => v.language.toLowerCase().startsWith(code)).length;
-    return { en: count('en'), hi: count('hi'), gu: count('gu') };
-  } catch {
-    return null;
-  }
+  const voices = await phoneVoices();
+  if (voices.length === 0) return null;
+  const count = (code: string) => voices.filter((v) => v.language.toLowerCase().startsWith(code)).length;
+  return { en: count('en'), hi: count('hi'), gu: count('gu') };
 }
 
 /** True when the phone's speech engine cannot be reached (it restarted and this app lost its link, or there is none). */

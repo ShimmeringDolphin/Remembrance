@@ -1,0 +1,24 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/NotificationForwarderActivity.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/NotificationForwarderActivity.kt
+index ac98f75..b1cb528 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/NotificationForwarderActivity.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/NotificationForwarderActivity.kt
+@@ -6,6 +6,7 @@ import android.os.Bundle
+ import android.util.Log
+ import expo.modules.notifications.BuildConfig
+ import expo.modules.notifications.service.delegates.ExpoHandlingDelegate
++import kotlin.concurrent.thread
+ 
+ /**
+  * An internal Activity that passes given Intent extras from
+@@ -20,7 +21,10 @@ class NotificationForwarderActivity : Activity() {
+         NotificationsService.createNotificationResponseBroadcastIntent(applicationContext, intent)
+       val notificationResponse = NotificationsService.getNotificationResponseFromBroadcastIntent(intent)
+       ExpoHandlingDelegate.openAppToForeground(this, notificationResponse)
+-      sendBroadcast(broadcastIntent)
++      // Memory Sky: hand the tap to the app directly. As a broadcast it waits in Android's queue, and the app
++      // stays on Home, not knowing which reminder was tapped, until it is delivered.
++      val appContext = applicationContext
++      thread { NotificationsService().handleIntent(appContext, broadcastIntent) }
+     } catch (e: IllegalArgumentException) {
+       Log.e("expo-notifications", "Failed to handle notification response: could not recover notification data from intent extras. This may happen on some Android versions. Opening app to foreground.", e)
+       // Open the app anyway so the user isn't stuck.
