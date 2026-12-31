@@ -1,14 +1,16 @@
 // Memory Sky: write a short point once; it comes back to you through the day. See docs/PRODUCT.md.
 import * as Notifications from 'expo-notifications';
-import { loadAsync } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, BackHandler, Linking, Platform, Share, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { makePointActions } from './src/app/pointActions';
+import { useAppFonts } from './src/app/useAppFonts';
+import { useListening } from './src/app/useListening';
 import type { Booked } from './src/core/appearances';
 import { DEFAULT_DAILY_DAYS, expiryFor, resolveDays } from './src/core/expiry';
-import { freshIds, idsFromData, listenQueue, listenSteps, momentPoints, parseShown } from './src/core/moment';
+import { freshIds, idsFromData, momentPoints, parseShown } from './src/core/moment';
 import { makeBackup, parseBackup, planRestore } from './src/core/backup';
 import { markSeen, NO_TIPS_SEEN, parseTips, skipAll, tipsToString, type TipId, type TipState } from './src/core/tips';
 import { VOICE_SAMPLES } from './src/core/voiceSamples';
@@ -20,11 +22,8 @@ import * as data from './src/data/db';
 import { deviceLanguage, fill, strings } from './src/i18n/strings';
 import { isSamsung, openBatterySettings } from './src/notify/phoneSettings';
 import { dismissLateTip, lateTipNow } from './src/notify/timing';
-import { deleteRecording } from './src/notify/ownVoice';
 import { FontContext } from './src/ui/AppText';
-import { fontFilesForSet } from './src/theme/fontFiles';
-import { extraSetsNeeded, type FontSet } from './src/theme/fonts';
-import { say, setEnglishInIndian, speakAll, speechDown, stopAll } from './src/notify/voice';
+import { setEnglishInIndian } from './src/notify/voice';
 import { askPermission, dismissEmpty, dismissSeen, tidyShade, initNotifications, permission, syncReminders, type Permission } from './src/notify/reminders';
 import { themeFor } from './src/theme/calmStudy';
 import { updateWidget } from './src/widget/update';
@@ -33,7 +32,7 @@ import { MomentScreen } from './src/ui/MomentScreen';
 import { Home } from './src/ui/Home';
 import { PermissionSheet } from './src/ui/PermissionSheet';
 import { SessionSheet, StartSheet } from './src/ui/SessionSheet';
-import { PointSheet, type PointActions } from './src/ui/PointSheet';
+import { PointSheet } from './src/ui/PointSheet';
 import { SettingsScreen } from './src/ui/SettingsScreen';
 import type { RestoreOutcome } from './src/ui/RestoreSheet';
 import { SkyScreen } from './src/ui/SkyScreen';
@@ -45,9 +44,6 @@ type Screen = 'home' | 'settings' | 'sky' | 'help' | 'putaway' | 'about';
 
 /** Test builds (Expo Go, or an APK built with EXPO_PUBLIC_TESTING=1) open the sky early. */
 const TESTING = __DEV__ || process.env.EXPO_PUBLIC_TESTING === '1';
-
-/** Quiet between two points when listening to all of them, so one does not run into the next. */
-const LISTEN_GAP_MS = 1000;
 
 function readSettings(json: string | null): Settings {
   try {
@@ -86,8 +82,6 @@ export default function App() {
   const [momentIds, setMomentIds] = useState<string[] | null>(null);
   // The latest reminder the user has already gone through; its button hides until the next one.
   const [seenShown, setSeenShown] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const listenRun = useRef(0);
   const handled = useRef(new Set<string>());
   const response = Notifications.useLastNotificationResponse();
   // The pop-up for Awake outside the hours, and the start button a wake-up prompt opens.
@@ -98,26 +92,8 @@ export default function App() {
   // defaults (Awake), and booking with them would wake a phone that was put to sleep.
   const loadedRef = useRef(false);
   const t = strings(settings.language);
-  // Bundled fonts: the set for the app language, loaded again whenever the language changes (so choosing Gujarati on the
-  // first screen works at once), plus the other set once if a saved point needs it (Hindi in a Gujarati app, Gujarati
-  // elsewhere), so most phones never hold both. Until a set has loaded, the phone's own font is used.
-  const ownSet: FontSet = settings.language === 'gu' ? 'gu' : 'lat';
-  const extraWanted = extraSetsNeeded(points.map((p) => p.text), settings.language).join();
-  const [loadedSets, setLoadedSets] = useState<FontSet[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const wanted: FontSet[] = [ownSet, ...(extraWanted ? (extraWanted.split(',') as FontSet[]) : [])];
-    for (const set of wanted) {
-      loadAsync(fontFilesForSet(set))
-        .then(() => alive && setLoadedSets((cur) => (cur.includes(set) ? cur : [...cur, set])))
-        .catch(() => undefined);
-    }
-    return () => {
-      alive = false;
-    };
-  }, [ownSet, extraWanted]);
-  const fontsLoaded = loadedSets.includes(ownSet);
-  const extraLoaded = loadedSets.filter((set) => set !== ownSet);
+  const fonts = useAppFonts(settings.language, points);
+  const { listening, toggle: listen, stop: stopListening } = useListening(points, () => settingsRef.current.language, t.speechDown);
 
   /** Books the reminders again and returns the latest reminder that has come. */
   const rebook = useCallback(async (s: Settings = settingsRef.current): Promise<Booked | null> => {
@@ -219,34 +195,6 @@ export default function App() {
     if (lastShown) void rebook();
     await data.setValue('seenShown', latest.at);
     void dismissSeen(latest.at);
-  };
-
-  const stopListening = useCallback(() => {
-    listenRun.current++;
-    setListening(false);
-    stopAll();
-  }, []);
-
-  // Each run of points goes to the phone's voice at once, in order, and it reads them one after
-  // another (waiting for each one stopped after the first point on some phones). Points recorded
-  // in the user's own voice play one by one in between.
-  const listen = () => {
-    if (listening) return stopListening();
-    const steps = listenSteps(listenQueue(points));
-    if (steps.length === 0) return;
-    const run = ++listenRun.current;
-    // Silence from a lost link to the speech engine looks like a bug, so say so (once per tap).
-    void speechDown().then((d) => d && steps.some((s) => s.kind !== 'own') && listenRun.current === run && Alert.alert(t.speechDown));
-    stopAll();
-    setListening(true);
-    const next = (i: number) => {
-      if (listenRun.current !== run) return;
-      if (i >= steps.length) return stopListening();
-      const step = steps[i];
-      if (step.kind === 'own') return say(step.point, settingsRef.current.language, () => next(i + 1));
-      speakAll(step.points.map((p) => p.text), settingsRef.current.language, () => next(i + 1), LISTEN_GAP_MS);
-    };
-    next(0);
   };
 
   // Coming back to the app: the user may have changed notification permission or let reminders pass.
@@ -405,50 +353,15 @@ export default function App() {
     if (open) await openBatterySettings();
   };
 
-  const act = (fn: () => Promise<unknown>) => async () => {
-    const r = await fn();
-    await refresh();
-    await rebook();
-    void dismissEmpty();
-    return r;
-  };
-  const actions: PointActions = {
-    edit: (id, text) => void act(() => data.editPoint(id, text))(),
-    move: async (id, to) => (await act(() => data.movePoint(id, to))()) as boolean,
-    // A last day of 1 to 6 days; more than that is Long-term, the same rule as when a point is added.
-    setDays: async (id, days) => {
-      if (resolveDays(days).longTerm) return (await act(() => data.movePoint(id, 'long_term'))()) as boolean;
-      await act(() => data.setDays(id, days))();
-      return true;
+  const actions = makePointActions({
+    points,
+    close: () => setOpenId(null),
+    changed: async () => {
+      await refresh();
+      await rebook();
+      void dismissEmpty();
     },
-    setPrivate: (id, v) => void act(() => data.setPrivate(id, v))(),
-    setPace: (id, pace) => void act(() => data.setPace(id, pace))(),
-    // A new recording replaces the old file; removing one deletes it.
-    setVoice: (id, voice) => {
-      const old = points.find((p) => p.id === id)?.voice;
-      void act(async () => {
-        await data.setVoice(id, voice);
-        if (old && old !== voice) deleteRecording(old);
-      })();
-    },
-    putAway: (id) => {
-      setOpenId(null);
-      void act(() => data.putAway(id))();
-    },
-    bringBack: async (id) => {
-      const ok = (await act(() => data.bringBack(id))()) as boolean;
-      if (ok) setOpenId(null);
-      return ok;
-    },
-    deleteForGood: (id) => {
-      setOpenId(null);
-      const voice = points.find((p) => p.id === id)?.voice;
-      void act(async () => {
-        await data.deleteForGood(id);
-        deleteRecording(voice);
-      })();
-    },
-  };
+  });
 
   if (!ready) return <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} /></SafeAreaProvider>;
 
@@ -457,7 +370,7 @@ export default function App() {
   const inMoment = moment.length > 0;
   const fresh = freshIds(lastShown, new Date());
   return (
-    <FontContext.Provider value={{ language: settings.language, ready: fontsLoaded, extra: extraLoaded }}>
+    <FontContext.Provider value={{ language: settings.language, ...fonts }}>
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: screen === 'sky' ? theme.sky : theme.background }}>
         <StatusBar style={screen === 'sky' ? 'light' : 'auto'} />
