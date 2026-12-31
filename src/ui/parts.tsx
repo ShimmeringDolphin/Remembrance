@@ -43,7 +43,7 @@ export function Header(props: { title: string; backLabel: string; onBack: () => 
     <View style={styles.header}>
       <View style={styles.slotLeft}>
         <Pressable accessibilityRole="button" accessibilityLabel={props.backLabel} onPress={props.onBack} hitSlop={6} style={({ pressed }) => [styles.backHit, pressed && { opacity: 0.7 }]}>
-          <Text style={[styles.backArrow, { color: props.color }]}>{'‹'}</Text>
+          <Icon name="back" color={props.color} width={2.2} />
         </Pressable>
       </View>
       <Text accessibilityRole="header" numberOfLines={1} style={[styles.headerTitle, { color: props.titleColor }]}>{props.title}</Text>
@@ -81,7 +81,6 @@ const styles = StyleSheet.create({
   slotLeft: { width: 56, alignItems: 'flex-start' },
   slotRight: { width: 56, alignItems: 'flex-end' },
   backHit: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  backArrow: { fontSize: 38, lineHeight: 42, fontWeight: '400' },
   headerTitle: { flex: 1, textAlign: 'center', fontSize: 22, fontWeight: '700' },
   button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   /** A progress shade that grows from the left (native driver, no timer). */

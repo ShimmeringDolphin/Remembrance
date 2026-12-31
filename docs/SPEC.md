@@ -154,7 +154,7 @@ Setup shows what comes, the bar has labels, Help explains the symbols, and each 
 - The tip on Home says what to change (battery use "Unrestricted"; on Samsung also turn off "Put unused apps to sleep" and add the app to "Never sleeping apps") and has Open battery settings and Not now. After Not now it is not shown again for 3 days. It reads only times, never words, and runs no timer or listener.
 - The Help answer and the battery tip carry the same Samsung steps. The path is Settings, Battery and device care, Battery, Background usage limits.
 
-- Pages (Settings, Help, Your sky) share one header: a back arrow (‹, labelled "Back") on the left, the title centred, the menu on the right.
+- Pages (Settings, Help, Your sky) share one header: a back arrow (drawn, so it lines up with the title in every language; labelled "Back") on the left, the title centred, the menu on the right.
 - Opening the latest reminder in the app (the Home button) takes its notification out of the notification shade (`dismissSeen`, matching the reminder's due time). Tapping the notification itself already clears it.
 - The per-point "How often" explanation is kept to one short line pair.
 
