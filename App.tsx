@@ -10,11 +10,12 @@ import { useAppFonts } from './src/app/useAppFonts';
 import { useListening } from './src/app/useListening';
 import type { Booked } from './src/core/appearances';
 import { DEFAULT_DAILY_DAYS, expiryFor, resolveDays } from './src/core/expiry';
-import { freshIds, idsFromData, momentPoints, parseShown } from './src/core/moment';
+import { dueFromData, freshIds, idsFromData, momentPoints, parseShown, reviewTarget } from './src/core/moment';
 import { makeBackup, parseBackup, planRestore } from './src/core/backup';
 import { markSeen, NO_TIPS_SEEN, parseTips, skipAll, tipsToString, type TipId, type TipState } from './src/core/tips';
 import { VOICE_SAMPLES } from './src/core/voiceSamples';
 import { goAsleep, startSession, statusFor, tapAwake, type AwakeAction } from './src/core/awake';
+import { isReviewed, markReviewed, parseReviewed } from './src/core/review';
 import { mergeSettings } from './src/core/settings';
 import { skyUnlocked } from './src/core/sky';
 import type { Category, Point, Settings } from './src/core/types';
@@ -30,7 +31,6 @@ import { updateWidget } from './src/widget/update';
 import { HelpScreen } from './src/ui/HelpScreen';
 import { MomentScreen } from './src/ui/MomentScreen';
 import { Home } from './src/ui/Home';
-import { PermissionSheet } from './src/ui/PermissionSheet';
 import { SessionSheet, StartSheet } from './src/ui/SessionSheet';
 import { PointSheet } from './src/ui/PointSheet';
 import { SettingsScreen } from './src/ui/SettingsScreen';
@@ -38,7 +38,7 @@ import type { RestoreOutcome } from './src/ui/RestoreSheet';
 import { SkyScreen } from './src/ui/SkyScreen';
 import { AboutScreen } from './src/ui/AboutScreen';
 import { PutAwayScreen } from './src/ui/PutAwayScreen';
-import { Welcome } from './src/ui/Welcome';
+import { Setup, type SetupChoice } from './src/ui/Setup';
 
 type Screen = 'home' | 'settings' | 'sky' | 'help' | 'putaway' | 'about';
 
@@ -59,28 +59,32 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>(() => mergeSettings(null, deviceLanguage()));
   const [points, setPoints] = useState<Point[]>([]);
   const [welcomed, setWelcomed] = useState(false);
-  const [asked, setAsked] = useState(false);
+  // A line kept on the first setup screen before setup was finished.
+  const [draft, setDraft] = useState('');
   const [perm, setPerm] = useState<Permission>('undetermined');
   const [screen, setScreen] = useState<Screen>('home');
-  // The phone's Back button or gesture goes from Sky, Settings or Help to Home instead of leaving the app.
+  // The phone's Back button or gesture goes back a page (to Settings from the pages it opens, else to Home) instead of leaving the app.
   useEffect(() => {
     if (screen === 'home') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setScreen(screen === 'putaway' || screen === 'about' ? 'settings' : 'home');
+      setScreen(screen === 'putaway' || screen === 'about' || screen === 'help' ? 'settings' : 'home');
       return true;
     });
     return () => sub.remove();
   }, [screen]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [askNow, setAskNow] = useState(false);
   const [remindersPassed, setRemindersPassed] = useState(0);
   const [tipSeen, setTipSeen] = useState(true);
   // Off until the saved tips are read, so a tip never flashes at start-up.
   const [tips, setTips] = useState<TipState>(skipAll());
   const [lateTip, setLateTip] = useState(false);
   const [lastShown, setLastShown] = useState<Booked | null>(null);
-  const [momentIds, setMomentIds] = useState<string[] | null>(null);
-  // The latest reminder the user has already gone through; its button hides until the next one.
+  // The points being gone through. `at` is the due time of their reminder, or null when none has come yet.
+  const [moment, setMoment] = useState<{ ids: string[]; at: string | null } | null>(null);
+  // Due times of the reminders gone through, for the bright stars on Home.
+  const [reviewed, setReviewed] = useState<string[]>([]);
+  const reviewedRef = useRef<string[]>([]);
+  // The latest reminder the user has already opened; the dot on Review hides until the next one.
   const [seenShown, setSeenShown] = useState<string | null>(null);
   const handled = useRef(new Set<string>());
   const response = Notifications.useLastNotificationResponse();
@@ -133,7 +137,9 @@ export default function App() {
         loadedRef.current = true;
         setSettings(s);
         setWelcomed((await data.getValue('welcomed')) === '1');
-        setAsked((await data.getValue('askedPermission')) === '1');
+        setDraft((await data.getValue('setupDraft')) ?? '');
+        reviewedRef.current = parseReviewed(await data.getValue('reviewed'));
+        setReviewed(reviewedRef.current);
         setTipSeen((await data.getValue('batteryTipSeen')) === '1');
         setTips(parseTips(await data.getValue('tips')));
         setSeenShown(await data.getValue('seenShown'));
@@ -159,7 +165,7 @@ export default function App() {
     // A wake-up prompt only opens the start button; it never changes settings by itself.
     if ((content as { prompt?: unknown } | null)?.prompt === true) setStartOpen(true);
     const ids = idsFromData(content);
-    if (ids.length > 0) setMomentIds(ids);
+    if (ids.length > 0) setMoment({ ids, at: dueFromData(content) });
     try {
       Notifications.clearLastNotificationResponse();
     } catch {
@@ -169,10 +175,10 @@ export default function App() {
 
   // A tapped reminder whose points are all deleted or put away: say so, instead of silently showing Home.
   useEffect(() => {
-    if (!ready || !momentIds || momentPoints(momentIds, points).length > 0) return;
-    setMomentIds(null);
+    if (!ready || !moment || momentPoints(moment.ids, points).length > 0) return;
+    setMoment(null);
     Alert.alert(t.momentGone);
-  }, [ready, momentIds, points]);
+  }, [ready, moment, points]);
 
   // A reminder that arrives while the app is open: count it and move "latest" on to it.
   // One event listener, no polling; it fires only when a notification is shown.
@@ -184,17 +190,29 @@ export default function App() {
     return () => sub.remove();
   }, [rebook]);
 
-  const openLatest = async () => {
-    // The button shows the newest reminder the app knows about (every open and every arriving reminder already moved it on),
-    // so open that at once and rebook after, instead of making the user look at Home for about two seconds first.
-    // With nothing known yet, rebook first to find it.
-    const latest = lastShown ?? (await rebook());
-    if (!latest) return;
-    setMomentIds(latest.pointIds);
-    setSeenShown(latest.at);
-    if (lastShown) void rebook();
-    await data.setValue('seenShown', latest.at);
-    void dismissSeen(latest.at);
+  // Review opens at once with the latest reminder the app knows about (every open and every arriving reminder already moved it on), or
+  // with the current points before any has come. It never waits for a rebook: that runs after.
+  const review = async () => {
+    const target = reviewTarget(lastShown, points, settings.handful);
+    if (!target) return;
+    setMoment(target);
+    if (!target.at) return;
+    setSeenShown(target.at);
+    void rebook();
+    await data.setValue('seenShown', target.at);
+    void dismissSeen(target.at);
+  };
+
+  // The last point of a reminder is on screen: its star on Home turns bright.
+  const markGoneThrough = async (at: string | null) => {
+    if (!at) return;
+    reviewedRef.current = markReviewed(reviewedRef.current, at, new Date());
+    setReviewed(reviewedRef.current);
+    try {
+      await data.setValue('reviewed', JSON.stringify(reviewedRef.current));
+    } catch {
+      // The star is bright until the app closes; nothing else depends on it.
+    }
   };
 
   // Coming back to the app: the user may have changed notification permission or let reminders pass.
@@ -271,7 +289,6 @@ export default function App() {
     const ok = await data.addPoint(text, cat, expires);
     if (ok) {
       await refresh();
-      if (!asked && perm === 'undetermined') setAskNow(true);
       await rebook();
     }
     return ok;
@@ -302,18 +319,26 @@ export default function App() {
     await rebook();
   };
 
-  const keepFirst = async (text: string) => {
+  // The end of setup: keep the line as Long-term, so it goes on coming back until the user changes it, with the hours and pace they saw.
+  // The phone's own permission question comes only after "Remind me".
+  const finishSetup = async (choice: SetupChoice, remind: boolean) => {
+    if (!(await data.addPoint(choice.text, 'long_term'))) return;
+    // Saved before the phone's question, so the choice is kept even if the app is closed while the question is up.
+    const s = { ...settingsRef.current, from: choice.from, to: choice.to, every: choice.every };
+    settingsRef.current = s;
+    setSettings(s);
+    await data.setValue('settings', JSON.stringify(s));
     await data.setValue('welcomed', '1');
+    await data.setValue('setupDraft', '');
+    if (remind) setPerm(await askPermission());
+    await refresh();
     setWelcomed(true);
-    await add(text, 'daily');
+    // Always, also when the hours and pace were left as they were: this books the first reminders.
+    await rebook(s);
   };
-
-  const answerPermission = async (yes: boolean) => {
-    setAskNow(false);
-    setAsked(true);
-    await data.setValue('askedPermission', '1');
-    if (yes) setPerm(await askPermission());
-    await rebook();
+  const keepDraft = (text: string) => {
+    setDraft(text);
+    void data.setValue('setupDraft', text);
   };
 
   const turnOn = async () => {
@@ -325,7 +350,7 @@ export default function App() {
     await rebook();
   };
 
-  // The first-run tips on Home and Settings: OK marks one seen, Skip tips switches them all off, Help can bring them back.
+  // The first-run tips on Settings: OK marks one seen, Skip tips switches them all off, Help can bring them back.
   const changeTips = async (next: TipState) => {
     setTips(next);
     await data.setValue('tips', tipsToString(next));
@@ -366,27 +391,31 @@ export default function App() {
   if (!ready) return <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} /></SafeAreaProvider>;
 
   const showWelcome = !welcomed && points.length === 0;
-  const moment = momentIds ? momentPoints(momentIds, points) : [];
-  const inMoment = moment.length > 0;
+  const cards = moment ? momentPoints(moment.ids, points) : [];
+  const inMoment = cards.length > 0;
   const fresh = freshIds(lastShown, new Date());
+  const banded = !inMoment && (showWelcome || screen === 'home');
   return (
     <FontContext.Provider value={{ language: settings.language, ...fonts }}>
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: screen === 'sky' ? theme.sky : theme.background }}>
-        <StatusBar style={screen === 'sky' ? 'light' : 'auto'} />
+      {/* Setup and Home draw their band of sky under the status bar and their bar under the navigation, so they take the insets themselves. */}
+      <SafeAreaView edges={banded ? ['left', 'right'] : ['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: banded ? theme.band : screen === 'sky' && !inMoment ? theme.sky : theme.background }}>
+        <StatusBar style={banded || (screen === 'sky' && !inMoment) ? 'light' : 'auto'} />
         {inMoment ? (
           <MomentScreen
-            key={momentIds!.join('|')}
+            key={moment!.ids.join('|')}
             t={t}
             theme={theme}
             language={settings.language}
-            moment={moment}
+            moment={cards}
+            grew={moment!.at !== null}
+            onLast={() => void markGoneThrough(moment!.at)}
             allPoints={points}
             readAloud={settings.readAloud}
-            onClose={() => setMomentIds(null)}
+            onClose={() => setMoment(null)}
           />
         ) : showWelcome ? (
-          <Welcome t={t} theme={theme} language={settings.language} onLanguage={(language) => void changeSettings({ ...settings, language })} onKeep={keepFirst} />
+          <Setup t={t} theme={theme} settings={settings} draft={draft} onDraft={keepDraft} onLanguage={(language) => void changeSettings({ ...settings, language })} onDone={finishSetup} />
         ) : screen === 'settings' ? (
           <SettingsScreen t={t} theme={theme} settings={settings} onChange={changeSettings} onBack={() => setScreen('home')} onGo={setScreen} putAwayCount={points.filter((p) => p.archived).length} onBackup={backUp} onRestore={restore} testing={TESTING} onSamples={TESTING ? addVoiceSamples : undefined} tips={tips} onTip={answerTip} />
         ) : screen === 'putaway' ? (
@@ -394,7 +423,7 @@ export default function App() {
         ) : screen === 'about' ? (
           <AboutScreen t={t} theme={theme} language={settings.language} handful={settings.handful} onBack={() => setScreen('settings')} onGo={setScreen} />
         ) : screen === 'help' ? (
-          <HelpScreen t={t} theme={theme} onBack={() => setScreen('home')} onGo={setScreen} onTipsAgain={() => { void changeTips(NO_TIPS_SEEN); setScreen('home'); }} />
+          <HelpScreen t={t} theme={theme} onBack={() => setScreen('settings')} onGo={setScreen} onTipsAgain={() => { void changeTips(NO_TIPS_SEEN); setScreen('settings'); }} />
         ) : screen === 'sky' ? (
           <SkyScreen t={t} theme={theme} points={points} onBack={() => setScreen('home')} />
         ) : (
@@ -402,37 +431,32 @@ export default function App() {
             t={t}
             theme={theme}
             points={points}
-            asleep={settings.asleep}
             settings={settings}
-            fresh={fresh}
-            listening={listening}
-            onListen={listen}
-            onAsleep={(asleep) => void sleepOrWake(asleep)}
             status={statusFor(settings, new Date())}
-            onLatestMoment={openLatest}
-            latestNew={!!lastShown && lastShown.at !== seenShown}
+            fresh={fresh}
+            latestNew={!!lastShown && lastShown.at !== seenShown && !isReviewed(reviewed, new Date(lastShown.at))}
+            reviewed={reviewed}
             skyOpen={skyUnlocked(points, remindersPassed, TESTING)}
+            listening={listening}
+            permission={perm}
             batteryTip={Platform.OS === 'android' && perm === 'granted' && !tipSeen}
-            onBatteryTip={answerBatteryTip}
             lateTip={lateTip}
             samsung={isSamsung}
-            onLateTip={answerLateTip}
-            onHelp={() => setScreen('help')}
-            onAbout={() => setScreen('about')}
-            tips={tips}
-            onTip={answerTip}
-            permission={asked || perm !== 'undetermined' ? perm : 'granted'}
             onAdd={add}
             onOpen={setOpenId}
-            onSettings={() => setScreen('settings')}
+            onAsleep={(asleep) => void sleepOrWake(asleep)}
+            onReview={() => void review()}
+            onListen={listen}
             onSky={() => setScreen('sky')}
+            onSettings={() => setScreen('settings')}
             onTurnOn={turnOn}
+            onBatteryTip={answerBatteryTip}
+            onLateTip={answerLateTip}
           />
         )}
         <PointSheet everyCount={points.filter((p) => !p.archived && p.category === 'daily' && p.pace === 'every').length} point={points.find((p) => p.id === openId) ?? null} t={t} theme={theme} actions={actions} onClose={() => setOpenId(null)} />
         <SessionSheet asking={asking} t={t} theme={theme} from={settings.from} onChoose={(h) => void chooseSession(h)} onClose={() => setAsking(null)} />
         <StartSheet visible={startOpen && settings.asleep} t={t} theme={theme} onStart={() => void sleepOrWake(false)} onClose={() => setStartOpen(false)} />
-        <PermissionSheet visible={askNow} t={t} theme={theme} from={settings.from} to={settings.to} onYes={() => answerPermission(true)} onLater={() => answerPermission(false)} />
       </SafeAreaView>
     </SafeAreaProvider>
     </FontContext.Provider>

@@ -28,6 +28,12 @@ const textPairs = (t: Theme): [string, string, string][] => [
   ['skyText on skyCard', t.skyText, t.skyCard],
   ['star on sky', t.star, t.sky],
   ['skyHead on sky', t.skyHead, t.sky],
+  ['skyHead on band', t.skyHead, t.band],
+  ['skyText on band', t.skyText, t.band],
+  ['skyHead on bandNight', t.skyHead, t.bandNight],
+  ['skyText on bandNight', t.skyText, t.bandNight],
+  ['onStar on star', t.onStar, t.star],
+  ['tipButton on tip', t.tipButton, t.tip],
   ['tipText on tip', t.tipText, t.tip],
   ['onTipButton on tipButton', t.onTipButton, t.tipButton],
 ];
@@ -52,5 +58,14 @@ for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
     assert.ok(contrast(theme.tip, theme.background) >= 3, `tip on background ${contrast(theme.tip, theme.background).toFixed(2)}`);
     assert.ok(contrast(theme.tip, theme.surface) >= 3, `tip on surface ${contrast(theme.tip, theme.surface).toFixed(2)}`);
     assert.ok(contrast(theme.tipButton, theme.tip) >= 3, `tip button on tip ${contrast(theme.tipButton, theme.tip).toFixed(2)}`);
+  });
+}
+
+// The stars on the band: the outline that every star has must be easy to see (3:1), because a faint star's fill alone is not.
+for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
+  test(`${name} theme: a star's outline stands out from the band`, () => {
+    assert.ok(contrast(theme.bandStar, theme.band) >= 3, contrast(theme.bandStar, theme.band).toFixed(2));
+    assert.ok(contrast(theme.bandStar, theme.bandNight) >= 3);
+    assert.ok(contrast(theme.onButtonStar, theme.button) >= 3);
   });
 }

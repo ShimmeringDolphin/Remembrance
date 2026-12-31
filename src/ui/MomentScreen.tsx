@@ -21,6 +21,10 @@ interface Props {
   moment: Point[];
   allPoints: Point[];
   readAloud: boolean;
+  /** False when no reminder has come yet and these are just the current points: no star has grown, so Done closes. */
+  grew: boolean;
+  /** The last point is on screen: this reminder has been gone through. */
+  onLast: () => void;
   onClose: () => void;
 }
 
@@ -34,6 +38,10 @@ export function MomentScreen(props: Props) {
   const done = i >= moment.length;
   const p = moment[Math.min(i, moment.length - 1)];
   const last = i === moment.length - 1;
+  // Once per moment, whether or not Done is tapped after it.
+  useEffect(() => {
+    if (last) props.onLast();
+  }, [last]);
   // The phone's Back leaves the moment (the same as Done) instead of leaving the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -116,6 +124,7 @@ export function MomentScreen(props: Props) {
   const next = () => {
     if (!canNext) return;
     stopAll();
+    if (last && !props.grew) return props.onClose();
     setI((n) => n + 1);
   };
   // Tap to read the card; tap again while it is being read to stop.

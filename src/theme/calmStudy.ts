@@ -14,6 +14,8 @@ export interface Theme {
   scrim: string;
   sky: string;
   star: string;
+  /** A symbol on a `star` coloured fill. */
+  onStar: string;
   /** Headings on the Sky page. */
   skyHead: string;
   skyText: string;
@@ -31,11 +33,17 @@ export interface Theme {
   /** Main buttons are plain ink; `onButton` is the text on them. */
   button: string;
   onButton: string;
+  /** A gold star on a main button. */
+  onButtonStar: string;
   /** Text on a button or chip filled with the Daily / Long-term colour. */
   onDaily: string;
   onLong: string;
   /** A card on the Sky page. */
   skyCard: string;
+  /** The band of sky at the top of Home and setup, by day and while Asleep, and the stars on it. Its text is `skyHead` and `skyText`. */
+  band: string;
+  bandNight: string;
+  bandStar: string;
   /** Text on a moment card (cards keep a light ground in both themes). */
   cardText: string;
   /** First-run tip cards stand apart from the page and its cards: a night card by day, a starlight card by night. */
@@ -57,6 +65,7 @@ export const light: Theme = {
   scrim: 'rgba(20, 22, 30, 0.45)',
   sky: '#101A33',
   star: '#FFF0C2',
+  onStar: '#101A33',
   skyHead: '#EEF0FA',
   skyText: '#C3C8E2',
   daily: '#E0A030',
@@ -69,9 +78,13 @@ export const light: Theme = {
   longInk: '#0F6F75',
   button: '#15212B',
   onButton: '#FFFFFF',
+  onButtonStar: '#F0B451',
   onDaily: '#15212B',
   onLong: '#FFFFFF',
   skyCard: '#1C2848',
+  band: '#17405A',
+  bandNight: '#0B1228',
+  bandStar: '#F0B451',
   cardText: '#15212B',
   tip: '#1C2848',
   tipText: '#EEF0FA',
@@ -90,6 +103,7 @@ export const dark: Theme = {
   scrim: 'rgba(0, 0, 0, 0.6)',
   sky: '#070C1C',
   star: '#FFF0C2',
+  onStar: '#101A33',
   skyHead: '#EEF0FA',
   skyText: '#C3C8E2',
   daily: '#F0B451',
@@ -102,9 +116,13 @@ export const dark: Theme = {
   longInk: '#6CCFD1',
   button: '#E6EEEC',
   onButton: '#0D1519',
+  onButtonStar: '#8A5800',
   onDaily: '#0D1519',
   onLong: '#0D1519',
   skyCard: '#131B33',
+  band: '#123347',
+  bandNight: '#070C1C',
+  bandStar: '#F0B451',
   cardText: '#E6EEEC',
   tip: '#FFF0C2',
   tipText: '#101A33',
