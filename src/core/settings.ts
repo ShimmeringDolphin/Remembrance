@@ -1,4 +1,5 @@
 import { isRange, MAX_QUIET } from './quiet.ts';
+import { LOUDNESS, TUNES } from './sounds.ts';
 import { isTime } from './time.ts';
 import type { Language, Session, Settings } from './types';
 
@@ -9,7 +10,7 @@ export const DEFAULT_EVERY = 60;
 const OLD_PACE: Record<string, number> = { often: 30, regular: 60, gentle: 120 };
 
 export function defaultSettings(language: Language): Settings {
-  return { from: '07:00', to: '22:00', every: DEFAULT_EVERY, asleep: false, mode: 'hours', quiet: [], privateMode: false, language, readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true, handful: 3 };
+  return { from: '07:00', to: '22:00', every: DEFAULT_EVERY, asleep: false, mode: 'hours', quiet: [], privateMode: false, language, readAloud: false, englishInIndian: false, sound: false, tune: 'chime', loudness: 'medium', asleepSince: null, session: null, morningPrompt: true, handful: 3 };
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -39,6 +40,9 @@ export function mergeSettings(stored: unknown, language: Language): Settings {
     readAloud: typeof s.readAloud === 'boolean' ? s.readAloud : base.readAloud,
     englishInIndian: typeof s.englishInIndian === 'boolean' ? s.englishInIndian : base.englishInIndian,
     sound: typeof s.sound === 'boolean' ? s.sound : base.sound,
+    // Before there was a choice, sound on meant the short gentle chime: keep it.
+    tune: TUNES.find((x) => x === s.tune) ?? (s.sound === true ? 'gentle' : base.tune),
+    loudness: LOUDNESS.find((x) => x === s.loudness) ?? base.loudness,
     // Asleep without a recorded time keeps working: the prompts then count from the first rebook.
     asleepSince: asleep && isStamp(s.asleepSince) ? s.asleepSince : null,
     session: asleep ? null : mergeSession(s.session),

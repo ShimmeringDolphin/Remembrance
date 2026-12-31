@@ -59,7 +59,16 @@
           "defaultChannel": "points",
           "enableRemoteNotifications": false,
           "sounds": [
-            "./assets/sounds/gentle.wav"
+            "./assets/sounds/gentle.wav",
+            "./assets/sounds/chime_soft.wav",
+            "./assets/sounds/chime_medium.wav",
+            "./assets/sounds/chime_loud.wav",
+            "./assets/sounds/bells_soft.wav",
+            "./assets/sounds/bells_medium.wav",
+            "./assets/sounds/bells_loud.wav",
+            "./assets/sounds/bowl_soft.wav",
+            "./assets/sounds/bowl_medium.wav",
+            "./assets/sounds/bowl_loud.wav"
           ]
         }
       ],

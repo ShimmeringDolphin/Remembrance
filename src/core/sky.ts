@@ -32,8 +32,8 @@ export function layoutSky(points: readonly Point[]): Star[] {
   });
 }
 
-export const totalAppearances = (points: readonly Point[]): number =>
-  points.reduce((s, p) => s + (p.archived ? 0 : p.appearances), 0);
+/** Put-away points count too: a Daily point is put away after its last day, and what it brought must not be lost with it. */
+export const totalAppearances = (points: readonly Point[]): number => points.reduce((s, p) => s + p.appearances, 0);
 
 /** The sky opens at 30 appearances; while testing, after 3 reminders have passed. */
 export const skyUnlocked = (points: readonly Point[], remindersPassed: number, testing: boolean): boolean =>

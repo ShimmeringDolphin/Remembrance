@@ -8,6 +8,7 @@ import { PointText, Text } from './AppText';
 import { lastDayOf, sameDay } from '../core/expiry';
 import { starGrowth } from '../core/moment';
 import { layoutSky } from '../core/sky';
+import { speed } from '../core/speed';
 import type { Language, Point } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { missingVoices, say, speechDown, stopAll } from '../notify/voice';
@@ -25,6 +26,8 @@ interface Props {
   grew: boolean;
   /** The last point is on screen: this reminder has been gone through. */
   onLast: () => void;
+  /** The first card has been read (its few seconds are over and the voice has finished): slow work may start. */
+  onFirstRead: () => void;
   onClose: () => void;
 }
 
@@ -42,6 +45,7 @@ export function MomentScreen(props: Props) {
   useEffect(() => {
     if (last) props.onLast();
   }, [last]);
+  useEffect(() => speed.card(), []);
   // The phone's Back leaves the moment (the same as Done) instead of leaving the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -76,15 +80,26 @@ export function MomentScreen(props: Props) {
   // The button plays the card once. While it plays the button says so, and it goes back to "Read aloud" by itself
   // when the voice ends or is stopped. A newer play or a new card makes an older ending count for nothing.
   const [speaking, setSpeaking] = useState(false);
+  // False from the tap until the voice is first heard; the phone's speech engine can take seconds to start.
+  const [heard, setHeard] = useState(false);
   const playRun = useRef(0);
   const play = () => {
     if (!p) return;
     const run = ++playRun.current;
     setSpoke(true);
+    setHeard(false);
     setSpeaking(true);
-    say(p, props.language, () => {
-      if (playRun.current === run) setSpeaking(false);
-    });
+    say(
+      p,
+      props.language,
+      () => {
+        if (playRun.current === run) setSpeaking(false);
+      },
+      () => {
+        speed.voice();
+        if (playRun.current === run) setHeard(true);
+      },
+    );
   };
   // With the Settings switch on, each card is read as it appears. Private points are only read from a tap.
   useEffect(() => {
@@ -95,6 +110,14 @@ export function MomentScreen(props: Props) {
       stopAll();
     };
   }, [i, done, props.readAloud]);
+
+  const read = ready && !speaking;
+  const firstRead = useRef(false);
+  useEffect(() => {
+    if (!read || firstRead.current) return;
+    firstRead.current = true;
+    props.onFirstRead();
+  }, [read]);
 
   // Tell the user once per card, in the card itself, when the phone has no voice for a language in it.
   const [missing, setMissing] = useState<Language[]>([]);
@@ -120,7 +143,7 @@ export function MomentScreen(props: Props) {
 
   const colour = tint(theme, p.category);
   // Next waits for both: the few seconds, and the voice finishing if it is reading this card.
-  const canNext = ready && !speaking;
+  const canNext = read;
   const next = () => {
     if (!canNext) return;
     stopAll();
@@ -204,7 +227,7 @@ export function MomentScreen(props: Props) {
           {fill(t.voiceMissing, { lang: missing.map((l) => (l === 'hi' ? t.langHindi : l === 'gu' ? t.langGujarati : t.langEnglish)).join(', ') })}
         </Text>
       )}
-      <Text style={[styles.small, { color: theme.cardText }]}>{canNext ? t.tapNext : t.readWait}</Text>
+      <Text style={[styles.small, { color: theme.cardText }]}>{canNext ? t.tapNext : speaking && !heard ? t.voicePreparing : t.readWait}</Text>
     </View>
   );
 }

@@ -1,6 +1,8 @@
 // Opens the phone's own settings pages. No permissions needed; nothing is read or changed by the app.
 import { Linking, Platform } from 'react-native';
 
+import { ANDROID_PACKAGE } from '../appInfo';
+
 /** Samsung phones have their own "sleeping apps" list, apart from Android's battery optimisation. */
 export const isSamsung = Platform.OS === 'android' && /samsung/i.test(String((Platform.constants as { Manufacturer?: string }).Manufacturer ?? ''));
 
@@ -24,6 +26,22 @@ export async function openAppSettings(): Promise<void> {
   } catch {
     // Nothing more we can do; the Help page explains where to look.
   }
+}
+
+/** Android's page for one kind of this app's notifications (its sound, among others). */
+export async function openChannelSettings(channel: string): Promise<void> {
+  if (Platform.OS === 'android') {
+    try {
+      await Linking.sendIntent('android.settings.CHANNEL_NOTIFICATION_SETTINGS', [
+        { key: 'android.provider.extra.APP_PACKAGE', value: ANDROID_PACKAGE },
+        { key: 'android.provider.extra.CHANNEL_ID', value: channel },
+      ]);
+      return;
+    } catch {
+      // Some phones do not have this page; fall back to the app's own settings.
+    }
+  }
+  await openAppSettings();
 }
 
 /** Tries each Android settings action in turn and stops at the first that opens; the last resort is this app's page. */

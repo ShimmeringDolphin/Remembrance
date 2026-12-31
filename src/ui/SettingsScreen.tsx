@@ -1,6 +1,6 @@
 // Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
@@ -9,11 +9,14 @@ import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
 import { nextTip, TIP_IDS, tipEdge, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
+import { hasLoudness, LOUDNESS, TUNES } from '../core/sounds';
+import { speed, speedText } from '../core/speed';
 import { shiftTime } from '../core/time';
 import type { Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
-import { chosenVoices, voiceCounts } from '../notify/voice';
+import { choosePhoneTune, clearSample, hearSound } from '../notify/reminders';
+import { chosenVoices, forgetVoices, voiceCounts } from '../notify/voice';
 import type { Theme } from '../theme/calmStudy';
 import { Button, Choice, Header } from './parts';
 import { DayStripCard } from './DayStripCard';
@@ -36,6 +39,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
   const load = useCallback(async () => {
     try {
       setInfo(await readBooked());
+      forgetVoices(); // Refresh asks the engine again
       setVoices(await voiceCounts());
       const c = await chosenVoices();
       setUsed({ en: c.en ?? '-', hi: c.hi ?? '-', gu: c.gu ?? '-' });
@@ -56,6 +60,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
       {info && info.next.length > 0 && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagNext, { times: info.next.map(when).join(', ') })}</Text>}
       {used && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoiceUsed, used)}</Text>}
       {voices && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoices, voices)}</Text>}
+      {speed.runs().map((r, i) => <Text key={i} style={[styles.hint, { color: theme.muted }]}>{fill(t.diagSpeed, speedText(r))}</Text>)}
       <Text style={[styles.hint, { color: theme.muted }]}>{props.asleep ? t.diagAsleep : t.diagAwake}</Text>
       <Button label={t.diagRefresh} theme={theme} kind="plain" onPress={() => void load()} />
       {props.onSamples && <Button label={t.diagSamples} theme={theme} kind="plain" onPress={() => void props.onSamples?.()} />}
@@ -72,6 +77,9 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
     if (next !== s[key === 'from' ? 'to' : 'from']) set({ [key]: next });
   };
   const everyLabel = (n: number) => (n < 60 ? fill(t.minutes, { n }) : fill(t.hours, { n: n % 60 === 0 ? n / 60 : (n / 60).toFixed(1) }));
+  useEffect(() => () => void clearSample(), []);
+  // iPhone has no page where the user can pick another sound for an app.
+  const tunes = TUNES.filter((x) => x !== 'phone' || Platform.OS === 'android');
   const [restoring, setRestoring] = useState(false);
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
   // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
@@ -240,6 +248,25 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
         t.sectionVoice,
         <>
           {toggle(t.soundSetting, t.soundHint, s.sound, (v) => set({ sound: v }))}
+          {s.sound && (
+            <>
+              <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.tuneLabel}>
+                {tunes.map((x) => (
+                  <Choice key={x} label={{ chime: t.tuneChime, bells: t.tuneBells, bowl: t.tuneBowl, gentle: t.tuneGentle, phone: t.tunePhone }[x]} selected={s.tune === x} theme={theme} onPress={() => set({ tune: x })} />
+                ))}
+              </View>
+              {hasLoudness(s.tune) && (
+                <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.loudnessLabel}>
+                  {LOUDNESS.map((x) => (
+                    <Choice key={x} label={{ soft: t.loudnessSoft, medium: t.loudnessMedium, loud: t.loudnessLoud }[x]} selected={s.loudness === x} theme={theme} onPress={() => set({ loudness: x })} />
+                  ))}
+                </View>
+              )}
+              {s.tune === 'phone' && <Button label={t.tunePhoneOpen} theme={theme} kind="plain" onPress={() => void choosePhoneTune(s)} />}
+              <Button label={t.hearIt} theme={theme} kind="plain" onPress={() => void hearSound(s)} />
+              <Text style={[styles.hint, { color: theme.muted }]}>{t.volumeHint}</Text>
+            </>
+          )}
           {toggle(t.readAloudSetting, t.readAloudHint, s.readAloud, (v) => set({ readAloud: v }))}
           {toggle(t.englishInIndianSetting, t.englishInIndianHint, s.englishInIndian, (v) => set({ englishInIndian: v }))}
         </>,

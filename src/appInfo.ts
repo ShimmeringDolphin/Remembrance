@@ -2,3 +2,4 @@
 import app from '../app.json';
 
 export const APP_VERSION: string = app.expo.version;
+export const ANDROID_PACKAGE: string = app.expo.android.package;

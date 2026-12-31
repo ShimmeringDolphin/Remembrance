@@ -18,14 +18,15 @@ import { goAsleep, startSession, statusFor, tapAwake, type AwakeAction } from '.
 import { isReviewed, markReviewed, parseReviewed } from './src/core/review';
 import { mergeSettings } from './src/core/settings';
 import { skyUnlocked } from './src/core/sky';
+import { speed } from './src/core/speed';
 import type { Category, Point, Settings } from './src/core/types';
 import * as data from './src/data/db';
 import { deviceLanguage, fill, strings } from './src/i18n/strings';
 import { isSamsung, openBatterySettings } from './src/notify/phoneSettings';
 import { dismissLateTip, lateTipNow } from './src/notify/timing';
 import { FontContext } from './src/ui/AppText';
-import { setEnglishInIndian } from './src/notify/voice';
-import { askPermission, dismissEmpty, dismissSeen, tidyShade, initNotifications, permission, syncReminders, type Permission } from './src/notify/reminders';
+import { forgetVoices, setEnglishInIndian, warmVoice } from './src/notify/voice';
+import { askPermission, countCome, dismissEmpty, dismissSeen, tidyShade, initNotifications, isSample, permission, syncReminders, type Permission } from './src/notify/reminders';
 import { themeFor } from './src/theme/calmStudy';
 import { updateWidget } from './src/widget/update';
 import { HelpScreen } from './src/ui/HelpScreen';
@@ -61,7 +62,7 @@ export default function App() {
   const [welcomed, setWelcomed] = useState(false);
   // A line kept on the first setup screen before setup was finished.
   const [draft, setDraft] = useState('');
-  const [perm, setPerm] = useState<Permission>('undetermined');
+  const [perm, setPerm] = useState<Permission | null>(null); // null until the phone has been asked
   const [screen, setScreen] = useState<Screen>('home');
   // The phone's Back button or gesture goes back a page (to Settings from the pages it opens, else to Home) instead of leaving the app.
   useEffect(() => {
@@ -74,6 +75,8 @@ export default function App() {
   }, [screen]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [remindersPassed, setRemindersPassed] = useState(0);
+  // Once open, the sky stays open, also after its points are deleted.
+  const [skyKept, setSkyKept] = useState(false);
   const [tipSeen, setTipSeen] = useState(true);
   // Off until the saved tips are read, so a tip never flashes at start-up.
   const [tips, setTips] = useState<TipState>(skipAll());
@@ -87,6 +90,12 @@ export default function App() {
   // The latest reminder the user has already opened; the dot on Review hides until the next one.
   const [seenShown, setSeenShown] = useState<string | null>(null);
   const handled = useRef(new Set<string>());
+  // A tapped reminder is opening, or its first card is being read. Rebooking up to 120 reminders shares one queue in
+  // the phone with the voice, so it waits until then; the reminders booked before stay in place meanwhile.
+  const opening = useRef(false);
+  const catchUpWaits = useRef(false);
+  // The moment whose cards have been on screen: its points stay even if they are put away meanwhile.
+  const shownMoment = useRef<object | null>(null);
   const response = Notifications.useLastNotificationResponse();
   // The pop-up for Awake outside the hours, and the start button a wake-up prompt opens.
   const [asking, setAsking] = useState<Extract<AwakeAction, { kind: 'ask' }> | null>(null);
@@ -99,15 +108,8 @@ export default function App() {
   const fonts = useAppFonts(settings.language, points);
   const { listening, toggle: listen, stop: stopListening } = useListening(points, () => settingsRef.current.language, t.speechDown);
 
-  /** Books the reminders again and returns the latest reminder that has come. */
-  const rebook = useCallback(async (s: Settings = settingsRef.current): Promise<Booked | null> => {
-    if (!loadedRef.current) return null;
-    try {
-      await syncReminders(s);
-    } catch {
-      // Reminders are rebooked again on the next open; never surface point text in errors.
-    }
-    void updateWidget();
+  /** Shows what the database holds now and returns the latest reminder that has come. */
+  const reload = useCallback(async (): Promise<Booked | null> => {
     try {
       setPoints(await data.listPoints());
       setRemindersPassed(Number(await data.getValue('remindersPassed')) || 0);
@@ -119,6 +121,38 @@ export default function App() {
       return null;
     }
   }, []);
+
+  /** Books the reminders again and returns the latest reminder that has come. */
+  const rebook = useCallback(async (s: Settings = settingsRef.current): Promise<Booked | null> => {
+    if (!loadedRef.current) return null;
+    try {
+      await syncReminders(s);
+    } catch {
+      // Reminders are rebooked again on the next open; never surface point text in errors.
+    }
+    void updateWidget();
+    return reload();
+  }, [reload]);
+
+  /** After opening or returning to the app: count what has come and book again, or only count while a tapped reminder is opening. */
+  const catchUp = useCallback(async () => {
+    if (opening.current) {
+      catchUpWaits.current = true;
+      await countCome();
+      await reload();
+      return;
+    }
+    catchUpWaits.current = false;
+    await rebook();
+    setLateTip(await lateTipNow());
+    void tidyShade(); // after the timing check, which reads the notifications still in the shade
+  }, [rebook, reload]);
+
+  /** The first card has been read, or the moment is closed: do what waited. */
+  const opened = useCallback(() => {
+    opening.current = false;
+    if (catchUpWaits.current) void catchUp();
+  }, [catchUp]);
 
   // The voice code reads this choice; no timers or listeners.
   useEffect(() => setEnglishInIndian(settings.englishInIndian), [settings.englishInIndian]);
@@ -136,6 +170,7 @@ export default function App() {
         settingsRef.current = s;
         loadedRef.current = true;
         setSettings(s);
+        if (opening.current && s.readAloud) warmVoice();
         setWelcomed((await data.getValue('welcomed')) === '1');
         setDraft((await data.getValue('setupDraft')) ?? '');
         reviewedRef.current = parseReviewed(await data.getValue('reviewed'));
@@ -143,17 +178,22 @@ export default function App() {
         setTipSeen((await data.getValue('batteryTipSeen')) === '1');
         setTips(parseTips(await data.getValue('tips')));
         setSeenShown(await data.getValue('seenShown'));
+        setSkyKept((await data.getValue('skyOpened')) === '1');
         setPoints(await data.listPoints());
-        await initNotifications(strings(s.language).appName, strings(s.language).soundChannel);
-        setPerm(await permission());
       } finally {
-        setReady(true);
+        setReady(true); // the points are read: show them, and do the rest behind them
       }
-      await rebook();
-      setLateTip(await lateTipNow());
-      void tidyShade(); // after the timing check, which reads the notifications still in the shade
+      await initNotifications(strings(settingsRef.current.language).appName);
+      setPerm(await permission());
+      await catchUp();
     })();
-  }, [rebook]);
+  }, [catchUp]);
+
+  useEffect(() => {
+    if (!ready || skyKept || !skyUnlocked(points, 0, false)) return;
+    setSkyKept(true);
+    void data.setValue('skyOpened', '1').catch(() => undefined); // tried again on the next open
+  }, [ready, skyKept, points]);
 
   // Tapping a reminder opens its points as a moment, once per notification.
   useEffect(() => {
@@ -165,7 +205,12 @@ export default function App() {
     // A wake-up prompt only opens the start button; it never changes settings by itself.
     if ((content as { prompt?: unknown } | null)?.prompt === true) setStartOpen(true);
     const ids = idsFromData(content);
-    if (ids.length > 0) setMoment({ ids, at: dueFromData(content) });
+    if (ids.length > 0) {
+      speed.tapped();
+      opening.current = true;
+      if (loadedRef.current && settingsRef.current.readAloud) warmVoice();
+      setMoment({ ids, at: dueFromData(content) });
+    }
     try {
       Notifications.clearLastNotificationResponse();
     } catch {
@@ -175,30 +220,46 @@ export default function App() {
 
   // A tapped reminder whose points are all deleted or put away: say so, instead of silently showing Home.
   useEffect(() => {
-    if (!ready || !moment || momentPoints(moment.ids, points).length > 0) return;
+    if (!moment) {
+      // Closed just now (not merely "none yet", which would end the wait of a tap that is still arriving).
+      if (shownMoment.current) {
+        shownMoment.current = null;
+        opened();
+      }
+      return;
+    }
+    if (!ready) return;
+    if (momentPoints(moment.ids, points, shownMoment.current === moment).length > 0) {
+      shownMoment.current = moment;
+      return;
+    }
     setMoment(null);
+    opened();
     Alert.alert(t.momentGone);
-  }, [ready, moment, points]);
+  }, [ready, moment, points, opened]);
 
   // A reminder that arrives while the app is open: count it and move "latest" on to it.
   // One event listener, no polling; it fires only when a notification is shown.
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(() => {
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      if (isSample(n)) return;
       void tidyShade();
-      void rebook();
+      void catchUp();
     });
     return () => sub.remove();
-  }, [rebook]);
+  }, [catchUp]);
 
   // Review opens at once with the latest reminder the app knows about (every open and every arriving reminder already moved it on), or
   // with the current points before any has come. It never waits for a rebook: that runs after.
   const review = async () => {
     const target = reviewTarget(lastShown, points, settings.handful);
     if (!target) return;
+    if (settingsRef.current.readAloud) warmVoice();
+    opening.current = true;
+    catchUpWaits.current = true;
     setMoment(target);
     if (!target.at) return;
     setSeenShown(target.at);
-    void rebook();
     await data.setValue('seenShown', target.at);
     void dismissSeen(target.at);
   };
@@ -221,15 +282,16 @@ export default function App() {
       if (state !== 'active') {
         // Release the voice when the app leaves the screen.
         stopListening();
+        forgetVoices(); // the user may change the speech engine while away
+        opening.current = false; // what waited runs on the way back
         return;
       }
+      speed.opened();
       setPerm(await permission());
-      await rebook();
-      setLateTip(await lateTipNow());
-      void tidyShade();
+      await catchUp();
     });
     return () => sub.remove();
-  }, [rebook, stopListening]);
+  }, [catchUp, stopListening]);
 
   const changeSettings = async (s: Settings) => {
     const prev = settingsRef.current;
@@ -391,7 +453,7 @@ export default function App() {
   if (!ready) return <SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} /></SafeAreaProvider>;
 
   const showWelcome = !welcomed && points.length === 0;
-  const cards = moment ? momentPoints(moment.ids, points) : [];
+  const cards = moment ? momentPoints(moment.ids, points, shownMoment.current === moment) : [];
   const inMoment = cards.length > 0;
   const fresh = freshIds(lastShown, new Date());
   const banded = !inMoment && (showWelcome || screen === 'home');
@@ -409,6 +471,7 @@ export default function App() {
             language={settings.language}
             moment={cards}
             grew={moment!.at !== null}
+            onFirstRead={opened}
             onLast={() => void markGoneThrough(moment!.at)}
             allPoints={points}
             readAloud={settings.readAloud}
@@ -436,9 +499,9 @@ export default function App() {
             fresh={fresh}
             latestNew={!!lastShown && lastShown.at !== seenShown && !isReviewed(reviewed, new Date(lastShown.at))}
             reviewed={reviewed}
-            skyOpen={skyUnlocked(points, remindersPassed, TESTING)}
+            skyOpen={skyKept || skyUnlocked(points, remindersPassed, TESTING)}
             listening={listening}
-            permission={perm}
+            permission={perm ?? 'granted'}
             batteryTip={Platform.OS === 'android' && perm === 'granted' && !tipSeen}
             lateTip={lateTip}
             samsung={isSamsung}
