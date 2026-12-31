@@ -22,3 +22,18 @@ test('timing: each step counts from opening the app, the first time only, newest
   log.tapped();
   assert.equal(log.runs().length, 2);
 });
+
+test('timing: a tap known just before the app hears it is in front counts from that opening, not the one before', () => {
+  let now = 0;
+  const log = speedLog(5, () => now);
+  now = 766000;
+  log.tapped();
+  now = 766100;
+  log.opened();
+  now = 766300;
+  log.card();
+  assert.deepEqual(speedText(log.runs()[0]), { tap: '0.0', card: '0.3', voice: '-' });
+  now = 1000000;
+  log.opened(); // a later opening leaves it alone
+  assert.equal(speedText(log.runs()[0]).card, '0.3');
+});

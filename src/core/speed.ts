@@ -8,6 +8,9 @@ export interface SpeedRun {
   voice?: number;
 }
 
+/** A tap and the opening it caused are never further apart than this. */
+const SAME_OPENING_MS = 5000;
+
 export function speedLog(keep = 5, clock: () => number = Date.now) {
   let open = clock();
   const runs: SpeedRun[] = [];
@@ -17,7 +20,11 @@ export function speedLog(keep = 5, clock: () => number = Date.now) {
   };
   return {
     opened: () => {
+      const before = open;
       open = clock();
+      // From the background a tap can be known just before the app hears that it is in front: it belongs to this opening.
+      const run = runs[0];
+      if (run && run.open === before && run.tap - before > SAME_OPENING_MS && open - run.tap < SAME_OPENING_MS) run.open = run.tap;
     },
     tapped: () => {
       runs.unshift({ open, tap: clock() });
