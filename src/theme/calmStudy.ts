@@ -5,8 +5,6 @@ import type { Category } from '../core/types';
 export interface Theme {
   background: string;
   surface: string;
-  /** Lists that float above the page (the ⋮ menu): lighter than the page in dark mode so they lift off it. */
-  raised: string;
   text: string;
   muted: string;
   line: string;
@@ -56,7 +54,6 @@ export interface Theme {
 export const light: Theme = {
   background: '#EEF2F1',
   surface: '#FFFFFF',
-  raised: '#FFFFFF',
   text: '#15212B',
   muted: '#4B5965',
   line: '#D2DCDA',
@@ -93,7 +90,6 @@ export const light: Theme = {
 export const dark: Theme = {
   background: '#0D1519',
   surface: '#16222A',
-  raised: '#263744',
   text: '#E6EEEC',
   muted: '#9DACB2',
   line: '#26343C',
