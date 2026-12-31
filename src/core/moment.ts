@@ -50,6 +50,25 @@ export function idsFromData(data: unknown): string[] {
   return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
 }
 
+/** The due time carried in a tapped reminder's data, or null (a prompt, or a reminder booked by an older version). */
+export function dueFromData(data: unknown): string | null {
+  const at = typeof data === 'object' && data !== null ? (data as { at?: unknown }).at : undefined;
+  return typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null;
+}
+
+/**
+ * What Review opens: the latest reminder that still has a live point, or, before any has come, the first `handful` of the
+ * current points (Daily first, as in a reminder). `at` is null for those: no reminder is marked as gone through. Null with no live points.
+ */
+export function reviewTarget(latest: Booked | null, points: readonly Point[], handful: number): { ids: string[]; at: string | null } | null {
+  if (latest && momentPoints(latest.pointIds, points).length > 0) return { ids: latest.pointIds, at: latest.at };
+  const live = points.filter((p) => !p.archived);
+  if (live.length === 0) return null;
+  const byAge = [...live].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const ordered = [...byAge.filter((p) => p.category === 'daily'), ...byAge.filter((p) => p.category === 'long_term')];
+  return { ids: ordered.slice(0, handful).map((p) => p.id), at: null };
+}
+
 /** One step of Listen: a run of points for the phone's voice, or one point in the user's own voice. */
 export type ListenStep = { kind: 'phone'; points: Point[] } | { kind: 'own'; point: Point };
 

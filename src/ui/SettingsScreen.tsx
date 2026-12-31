@@ -6,17 +6,18 @@ import { Text } from './AppText';
 import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
-import { nextTip, SETTINGS_TIPS, tipPointer, tipScrollTarget, type TipId, type TipState } from '../core/tips';
+import { nextTip, TIP_IDS, tipEdge, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
-import type { Language, Settings } from '../core/types';
+import type { Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
 import { chosenVoices, voiceCounts } from '../notify/voice';
 import type { Theme } from '../theme/calmStudy';
 import { Button, Choice, Header } from './parts';
-import { DayStripCard } from './DayLineCard';
+import { DayStripCard } from './DayStripCard';
+import { LanguageChoice } from './LanguageChoice';
 import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
 import { OverflowMenu } from './OverflowMenu';
 import { QuietAdder } from './QuietAdder';
@@ -75,8 +76,8 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   const strip = useMemo(() => dayStrip(s, new Date()), [s]);
   // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
   const perDay = strip.stars.length;
-  // First-run tips for setting up: one at a time, each under the card it explains, shared with Home's OK and Skip tips.
-  const tip = nextTip(props.tips, SETTINGS_TIPS);
+  // First-run tips for setting up: one at a time, each under the card it explains, with OK and Skip tips.
+  const tip = nextTip(props.tips, TIP_IDS);
   // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolled = useRef(0);
@@ -87,12 +88,11 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
     // A tip under its card: show from the top of that card down to the tip. Otherwise: the tip with room for its control.
     const to = top !== undefined && top < y
       ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewportHeight.current)
-      : tipScrollTarget(tipPointer(id).edge, y, height, scrolled.current, viewportHeight.current);
+      : tipScrollTarget(tipEdge(id), y, height, scrolled.current, viewportHeight.current);
     if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
   };
   const tipCard = (id: TipId, text: string) =>
     tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
-  const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
   // Where the card a tip explains starts, so the page can scroll to show the whole card with its tip (a tall card would otherwise scroll off the top).
   const cardTops = useRef<Partial<Record<TipId, number>>>({});
@@ -247,9 +247,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
 
       {section(
         t.language,
-        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.language}>
-          {langs.map(([l, label]) => <Choice key={l} label={label} selected={s.language === l} theme={theme} onPress={() => set({ language: l })} />)}
-        </View>,
+        <LanguageChoice inUse={s.language} t={t} theme={theme} onChoose={(language) => set({ language })} />,
       )}
 
       {section(
@@ -264,6 +262,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
 
       {props.testing && <TestPanel t={t} theme={theme} asleep={s.asleep} onSamples={props.onSamples} />}
 
+      <Button label={t.helpTitle} theme={theme} kind="plain" onPress={() => props.onGo('help')} />
       <Button label={t.aboutTitle} theme={theme} kind="plain" onPress={() => props.onGo('about')} />
       <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{t.storedNote} {t.noTracking}</Text>
       <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{fill(t.versionLabel, { v: APP_VERSION })}</Text>

@@ -4,8 +4,9 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { PointText, Text } from './AppText';
 
 import type { Theme } from '../theme/calmStudy';
+import { Icon, type IconName } from './icons';
 
-export function Button(props: { label: string; onPress: () => void; theme: Theme; kind?: 'main' | 'plain' | 'quiet'; disabled?: boolean; hint?: string; shade?: Animated.Value }) {
+export function Button(props: { label: string; onPress: () => void; theme: Theme; kind?: 'main' | 'plain' | 'quiet'; disabled?: boolean; hint?: string; shade?: Animated.Value; icon?: IconName; iconAfter?: boolean }) {
   const { theme: t, kind = 'main' } = props;
   const main = kind === 'main';
   return (
@@ -25,7 +26,10 @@ export function Button(props: { label: string; onPress: () => void; theme: Theme
       ]}
     >
       {props.shade && <Animated.View pointerEvents="none" style={[styles.shade, { backgroundColor: main ? t.onButton : t.text, transform: [{ scaleX: props.shade }] }]} />}
-      <Text style={[styles.buttonText, { color: main ? t.onButton : t.text }]}>{props.label}</Text>
+      <View style={[styles.buttonRow, props.iconAfter && styles.reversed]}>
+        {props.icon && <Icon name={props.icon} size={22} color={main ? t.onButton : t.text} />}
+        <Text style={[styles.buttonText, { color: main ? t.onButton : t.text }]}>{props.label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -83,7 +87,9 @@ const styles = StyleSheet.create({
   /** A progress shade that grows from the left (native driver, no timer). */
   shade: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '100%', opacity: 0.25, transformOrigin: 'left' },
   quiet: { paddingHorizontal: 8 },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reversed: { flexDirection: 'row-reverse' },
+  buttonText: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
   choice: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22, borderWidth: 1, justifyContent: 'center' },
   choiceText: { fontSize: 15 },
   card: { borderRadius: 14, padding: 16, gap: 10 },

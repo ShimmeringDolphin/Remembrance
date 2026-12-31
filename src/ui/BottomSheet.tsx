@@ -1,0 +1,46 @@
+// A panel that slides up over the page: a title with a close cross, then its content. The phone's Back, the cross and a tap above it all close it.
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from './AppText';
+
+import type { Strings } from '../i18n/strings';
+import type { Theme } from '../theme/calmStudy';
+import { Icon } from './icons';
+import { useReduceMotion } from './useReduceMotion';
+
+export function BottomSheet(props: { visible: boolean; title: string; t: Strings; theme: Theme; onClose: () => void; children: ReactNode }) {
+  const { theme } = props;
+  const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
+  return (
+    <Modal visible={props.visible} transparent statusBarTranslucent animationType={reduce ? 'none' : 'slide'} onRequestClose={props.onClose}>
+      {/* Android draws edge to edge, so the window does not shrink for the keyboard: padding lifts the panel on both systems. */}
+      <KeyboardAvoidingView behavior="padding" style={[styles.scrim, { backgroundColor: theme.scrim, paddingTop: insets.top + 24 }]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={props.onClose} accessibilityElementsHidden importantForAccessibility="no" />
+        <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: insets.bottom + 16 }]}>
+          <View style={styles.head}>
+            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{props.title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={props.t.close} onPress={props.onClose} style={styles.close}>
+              <Icon name="close" color={theme.text} />
+            </Pressable>
+          </View>
+          {/* Scrolls only when a large font or a small phone leaves too little room. */}
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            {props.children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrim: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { flexShrink: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8 },
+  title: { flex: 1, fontSize: 19, fontWeight: '700' },
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 4, gap: 12 },
+});
