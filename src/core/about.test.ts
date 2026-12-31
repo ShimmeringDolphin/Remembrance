@@ -69,7 +69,7 @@ test('Hindi and Gujarati text that points to phone settings names the app both w
   const { STRINGS } = await import('../i18n/strings.ts');
   for (const lang of ['hi', 'gu'] as const) {
     const s = STRINGS[lang];
-    for (const key of ['a1', 'a2', 'a4', 'micDenied', 'lateTipBody', 'lateTipSamsung', 'batteryTipBody', 'aboutDisclaimer'] as const) {
+    for (const key of ['hLateBattery', 'hBundle', 'hFocus', 'micDenied', 'lateTipBody', 'lateTipSamsung', 'batteryTipBody', 'aboutDisclaimer'] as const) {
       assert.ok(s[key].includes(`${s.appName} (Memory Sky)`), `${lang}.${key} shows both names`);
     }
   }

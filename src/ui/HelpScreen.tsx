@@ -1,89 +1,24 @@
-// Plain answers to the questions people actually ask, with a button where one helps.
-import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+// Help looks things up instead of explaining them: each row says what is true now, and opens to a few short lines with the fix in place.
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 
+import { checkReminders } from '../core/helpCheck';
+import type { Point, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
-import { openAppSettings, openBatterySettings, openSpeechSettings, openVoiceDownload } from '../notify/phoneSettings';
+import { isSamsung, openAppSettings, openBatterySettings, openSpeechSettings, openVoiceDownload } from '../notify/phoneSettings';
 import type { Theme } from '../theme/calmStudy';
-import { OverflowMenu } from './OverflowMenu';
+import { clock } from './clock';
 import { Icon, type IconName } from './icons';
-import { Button, Card, Header } from './parts';
+import { KeptLines, Line } from './Lines';
+import { Button } from './parts';
+import { RowPage, useRows } from './RowPage';
+import { RowGroup, RowSwitch, SettingsRow } from './SettingsRow';
 import { Star } from './Star';
 
-// An answer shows two lines. When it is longer, "... Read more" ends the second line and opens the rest;
-// "See less" closes it. Hidden copies of the text are measured: the full text to see if it
-// needs more than two lines, then the cut text is trimmed until its last line fits "... Read more".
-function Answer(props: { text: string; theme: Theme; t: Strings }) {
-  const { text, theme, t } = props;
-  const [open, setOpen] = useState(false);
-  const [base, setBase] = useState<string | null>(null); // first two lines of a long answer
-  const [keep, setKeep] = useState(0);
-  const [fits, setFits] = useState(false);
-
-  const body = [styles.a, { color: theme.muted }];
-  const link = [styles.moreText, { color: theme.text, textDecorationLine: 'underline' as const }];
-  const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
-  const cut = base === null ? '' : base.slice(0, keep).trimEnd();
-
-  return (
-    <View>
-      <Text
-        {...hidden}
-        style={[styles.a, styles.measure]}
-        onTextLayout={(e) => {
-          const lines = e.nativeEvent.lines;
-          setFits(false);
-          if (lines.length > 2) {
-            const two = lines[0].text + lines[1].text;
-            setBase(two);
-            setKeep(two.length);
-          } else {
-            setBase(null);
-          }
-        }}
-      >
-        {text}
-      </Text>
-      {base !== null && !fits && (
-        <Text
-          {...hidden}
-          style={[styles.a, styles.measure]}
-          onTextLayout={(e) => {
-            if (e.nativeEvent.lines.length <= 2 || keep <= 0) setFits(true);
-            else setKeep(Math.max(0, keep - 2));
-          }}
-        >
-          {cut}… <Text style={link}>{t.readMore}</Text>
-        </Text>
-      )}
-      {base === null || open ? (
-        <Text textBreakStrategy="simple" style={body}>{text}</Text>
-      ) : (
-        <Text textBreakStrategy="simple" style={body} numberOfLines={2} ellipsizeMode="clip" accessibilityLabel={text}>
-          {fits ? cut : ''}
-          {fits ? '… ' : ''}
-          {fits && (
-            <Text accessibilityRole="button" accessibilityLabel={t.readMore} style={link} onPress={() => setOpen(true)}>
-              {t.readMore}
-            </Text>
-          )}
-          {!fits && text}
-        </Text>
-      )}
-      {base !== null && open && (
-        <Pressable accessibilityRole="button" accessibilityLabel={t.seeLess} accessibilityState={{ expanded: true }} hitSlop={8} onPress={() => setOpen(false)} style={styles.more}>
-          <Text style={link}>{t.seeLess}</Text>
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
-/** The one place that explains the symbols in words. Closed until tapped, so the answers below stay in reach. */
+/** The one place that explains the symbols in words. */
 function Symbols(props: { t: Strings; theme: Theme }) {
   const { t, theme } = props;
-  const [open, setOpen] = useState(false);
   const icon = (name: IconName) => <Icon name={name} size={24} color={theme.text} />;
   // The stars of the day line, on the band's own colour, as on Home.
   const star = (kind: 'bright' | 'faint' | 'hollow') => (
@@ -107,78 +42,130 @@ function Symbols(props: { t: Strings; theme: Theme }) {
     [icon('lock'), t.symPrivate],
   ];
   return (
-    <Card theme={theme}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={t.symbolsTitle} onPress={() => setOpen((v) => !v)} style={styles.symbolsHead}>
-        <Text style={[styles.q, styles.grow, { color: theme.text }]}>{t.symbolsTitle}</Text>
-        <View style={open && styles.turned}>{icon('open')}</View>
-      </Pressable>
-      {open && rows.map(([symbol, words]) => (
-        <View key={words} style={styles.symbolRow}>
-          <View style={styles.symbol} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{symbol}</View>
-          <Text style={[styles.a, styles.grow, { color: theme.muted }]}>{words}</Text>
-        </View>
+    <>
+      {rows.map(([symbol, words]) => (
+        <Line key={words} mark={symbol} words={words} theme={theme} />
       ))}
-    </Card>
+    </>
   );
 }
 
-export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings' | 'about') => void }) {
-  const { t, theme } = props;
+type RowId = 'symbols' | 'none' | 'late' | 'lock' | 'morning' | 'battery' | 'kept' | 'voice';
+
+export function HelpScreen(props: {
+  t: Strings;
+  theme: Theme;
+  settings: Settings;
+  points: Point[];
+  /** The phone lets the app show notifications. */
+  allowed: boolean;
+  onChange: (s: Settings) => void;
+  onTurnOn: () => void;
+  onAwake: () => void;
+  onHome: () => void;
+  onBack: () => void;
+}) {
+  const { t, theme, settings: s } = props;
   const android = Platform.OS === 'android';
-  const items: { q: string; a: string; actions?: { label: string; run: () => void }[] }[] = [
-    ...(android ? [{ q: t.q1, a: t.a1, actions: [{ label: t.openBattery, run: () => void openBatterySettings() }] }] : []),
-    { q: t.q2, a: t.a2, actions: [{ label: t.openNotifications, run: () => void openAppSettings() }] },
-    { q: t.q3, a: t.a3 },
-    ...(android ? [] : [{ q: t.q4, a: t.a4, actions: [{ label: t.openNotifications, run: () => void openAppSettings() }] }]),
-    { q: t.q5, a: t.a5 },
-    { q: t.q6, a: t.a6 },
-    { q: t.q7, a: t.a7 },
-    {
-      q: t.qSpeech,
-      a: t.aSpeech,
-      ...(android ? { actions: [{ label: t.openSpeech, run: () => void openSpeechSettings() }, { label: t.downloadVoices, run: () => void openVoiceDownload() }] } : {}),
-    },
-  ];
+  const check = checkReminders(props.allowed, s, props.points, new Date());
+  // When something stops the reminders, its row is already open: that is most likely why the user came.
+  const { row, group, scroll } = useRows<RowId>(theme, check.stopped ? 'none' : null);
+
+  const button = (label: string, run: () => unknown) => <Button label={label} theme={theme} kind="plain" onPress={() => void run()} />;
+  const says = (icon: IconName, words: string) => <Line icon={icon} words={words} theme={theme} />;
+  /** One thing a reminder needs: ticked, or a cross in darker words with the fix under it. */
+  const needs = (ok: boolean, yes: string, no: string, fix: ReactNode) => (
+    <>
+      <Line icon={ok ? 'check' : 'close'} words={ok ? yes : no} strong={!ok} theme={theme} />
+      {!ok && fix}
+    </>
+  );
+  const step = (n: number, words: string) => <Line step={n} words={words} theme={theme} />;
+  const { stopped } = check;
+
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      {/* The title and navigation stay at the top while the page scrolls. */}
-      <View style={styles.pinned}>
-        <Header
-          title={t.helpTitle}
-          backLabel={t.back}
-          onBack={props.onBack}
-          color={theme.text}
-          titleColor={theme.text}
-          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.settings, run: () => props.onGo('settings') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
-        />
-      </View>
-      <ScrollView contentContainerStyle={styles.wrap}>
-      <Symbols t={t} theme={theme} />
-      {items.map((item) => (
-        <Card key={item.q} theme={theme}>
-          <Text accessibilityRole="header" textBreakStrategy="simple" style={[styles.q, { color: theme.text }]}>{item.q}</Text>
-          <Answer text={item.a} theme={theme} t={t} />
-          {item.actions?.map((a) => <Button key={a.label} label={a.label} theme={theme} kind="plain" onPress={a.run} />)}
-        </Card>
-      ))}
-      </ScrollView>
-    </View>
+    <RowPage title={t.helpTitle} t={t} theme={theme} onBack={props.onBack} scroll={scroll}>
+      <RowGroup {...group(0)}>
+        <SettingsRow {...row('symbols', 0)} icon="sky" name={t.symbolsTitle}>
+          <Symbols t={t} theme={theme} />
+        </SettingsRow>
+      </RowGroup>
+
+      <RowGroup {...group(1)}>
+        <SettingsRow
+          {...row('none', 1)}
+          icon={stopped ? 'bellOff' : 'bell'}
+          name={t.hNone}
+          value={stopped === 'off' ? t.statusOff : stopped === 'asleep' ? t.asleep : stopped === 'empty' ? t.hNoPoints : check.next ? fill(t.statusNextOnly, { time: clock(check.next) }) : undefined}
+        >
+          {needs(props.allowed, t.hAllowed, t.statusOff, button(t.turnOn, props.onTurnOn))}
+          {needs(!s.asleep, t.hAwake, t.asleepNote, button(t.startButton, props.onAwake))}
+          {needs(check.live > 0, fill(t.hPoints, { n: check.live }), t.hNoPoints, button(t.addA11y, props.onHome))}
+          {check.next && says('clock', fill(t.statusNextOnly, { time: clock(check.next) }))}
+        </SettingsRow>
+        <SettingsRow {...row('late', 1)} icon="clock" name={t.hLate}>
+          {android ? (
+            <>
+              {says('battery', t.hLateWhy)}
+              {step(1, t.hLateBattery)}
+              {button(t.openBattery, openBatterySettings)}
+              {/* Only what this phone needs. */}
+              {step(2, isSamsung ? t.lateTipSamsung : t.hLateAuto)}
+            </>
+          ) : (
+            <>
+              {step(1, t.hBundle)}
+              {button(t.openNotifications, openAppSettings)}
+              {step(2, t.hFocus)}
+            </>
+          )}
+        </SettingsRow>
+        <SettingsRow {...row('lock', 1)} icon="lock" name={t.hLock}>
+          <View style={styles.switchRow}>
+            <View style={styles.words}>
+              <Text style={[styles.name, { color: theme.text }]}>{t.privateMode}</Text>
+              <Text style={[styles.hint, { color: theme.muted }]}>{t.privateModeHint}</Text>
+            </View>
+            <RowSwitch theme={theme} on={s.privateMode} label={t.privateMode} hint={t.privateModeHint} set={(privateMode) => props.onChange({ ...s, privateMode })} />
+          </View>
+          {says('lock', t.hLockPoint)}
+          {says('phone', t.hLockPhone)}
+          {button(t.openNotifications, openAppSettings)}
+        </SettingsRow>
+        {/* It comes only with set hours, as its switch in Settings. */}
+        {s.mode === 'hours' && (
+          <SettingsRow {...row('morning', 1)} icon="sunrise" name={t.hMorning} toggle={{ on: s.morningPrompt, label: t.morningPromptLabel, hint: t.morningPromptHint, set: (morningPrompt) => props.onChange({ ...s, morningPrompt }) }}>
+            {says('asleep', t.hMorningWhen)}
+            {says('awake', t.hMorningTap)}
+            {says('bellOff', t.hMorningMiss)}
+          </SettingsRow>
+        )}
+      </RowGroup>
+
+      <RowGroup {...group(2)}>
+        <SettingsRow {...row('battery', 2)} icon="battery" name={t.hBattery} value={t.hBatteryNow}>
+          {says('bell', t.hBatteryHow)}
+        </SettingsRow>
+        <SettingsRow {...row('kept', 2)} icon="phone" name={t.hKept} value={t.hKeptNow}>
+          <KeptLines t={t} theme={theme} />
+        </SettingsRow>
+        <SettingsRow {...row('voice', 2)} icon="speak" name={t.hVoice} value={t.hVoiceNow}>
+          {step(1, t.hVoiceOpen)}
+          {android && button(t.openSpeech, openSpeechSettings)}
+          {step(2, t.hVoiceEngine)}
+          {step(3, t.hVoiceData)}
+          {android && button(t.downloadVoices, openVoiceDownload)}
+        </SettingsRow>
+      </RowGroup>
+    </RowPage>
   );
 }
 
 const styles = StyleSheet.create({
-  pinned: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
-  wrap: { paddingHorizontal: 16, paddingTop: 8, gap: 14, paddingBottom: 48 },
-  q: { fontSize: 17, fontWeight: '700', lineHeight: 24 },
-  a: { fontSize: 16, lineHeight: 24 },
-  grow: { flex: 1 },
-  symbolsHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
-  turned: { transform: [{ rotate: '180deg' }] },
-  symbolRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 },
-  symbol: { minWidth: 40, alignItems: 'center', justifyContent: 'center' },
   onBand: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   mark: { fontSize: 16, fontWeight: '600' },
-  measure: { position: 'absolute', left: 0, right: 0, opacity: 0 },
-  more: { alignSelf: 'flex-start', paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
-  moreText: { fontSize: 15, fontWeight: '700' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  words: { flex: 1 },
+  name: { fontSize: 16, lineHeight: 23 },
+  hint: { fontSize: 15, lineHeight: 21 },
 });

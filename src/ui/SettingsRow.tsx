@@ -1,4 +1,4 @@
-// One line of Settings: a symbol, a name, and what is chosen now. Tapping it opens its choices in place, or goes to a page.
+// One line of Settings, Help or About: a symbol, a name, and what is chosen now. Tapping it opens its choices in place, or goes to a page.
 // A row that is on or off also has a switch, so that takes one tap and the words behind it stay one tap away.
 import { Children, Fragment, isValidElement, type ReactNode, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
@@ -22,6 +22,28 @@ export function RowGroup(props: { children: ReactNode; theme: Theme; onPlace: (y
   );
 }
 
+interface Toggle {
+  on: boolean;
+  label: string;
+  hint: string;
+  set: (on: boolean) => void;
+}
+
+export function RowSwitch(props: Toggle & { theme: Theme }) {
+  const { theme, on } = props;
+  return (
+    <Switch
+      accessibilityLabel={props.label}
+      accessibilityHint={props.hint}
+      value={on}
+      onValueChange={props.set}
+      trackColor={{ false: theme.thread, true: theme.button }}
+      thumbColor={on ? theme.onButton : theme.muted}
+      ios_backgroundColor={theme.chip}
+    />
+  );
+}
+
 export function SettingsRow(props: {
   icon: IconName;
   name: string;
@@ -30,7 +52,11 @@ export function SettingsRow(props: {
   /** Nothing chosen: the value is drawn quietly. */
   none?: boolean;
   /** On or off, with its full name and meaning for screen readers. */
-  toggle?: { on: boolean; label: string; hint: string; set: (on: boolean) => void };
+  toggle?: Toggle;
+  /** A few more words under the name, for a row with nothing to open. */
+  note?: string;
+  /** Opens another app, such as the browser. */
+  leaves?: boolean;
   /** Left out for a row that goes to a page. */
   open?: boolean;
   onPress: () => void;
@@ -46,34 +72,43 @@ export function SettingsRow(props: {
     <View onLayout={(e) => props.onPlace?.(e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
       <View style={styles.row}>
         <Pressable
-          accessibilityRole="button"
+          accessibilityRole={props.leaves ? 'link' : 'button'}
           accessibilityLabel={props.value ? `${props.name}, ${props.value}` : props.name}
+          accessibilityHint={props.note}
           accessibilityState={goes ? undefined : { expanded: open }}
           onPress={props.onPress}
           style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
         >
           <Icon name={props.icon} size={22} color={theme.longInk} />
-          <Text style={[styles.name, { color: theme.text }]}>{props.name}</Text>
+          <View style={styles.words}>
+            <Text style={[styles.name, { color: theme.text }]}>{props.name}</Text>
+            {!!props.note && <Text style={[styles.note, { color: theme.muted }]}>{props.note}</Text>}
+          </View>
           {!!props.value && <Text style={[styles.value, { color: props.none ? theme.muted : theme.longInk }]}>{props.value}</Text>}
-          <View style={goes ? styles.goes : open ? styles.turned : undefined}>
-            <Icon name="open" size={18} color={theme.muted} />
+          <View style={props.leaves ? undefined : goes ? styles.goes : open ? styles.turned : undefined}>
+            <Icon name={props.leaves ? 'leave' : 'open'} size={18} color={theme.muted} />
           </View>
         </Pressable>
         {toggle && (
-          <Switch
-            accessibilityLabel={toggle.label}
-            accessibilityHint={toggle.hint}
-            value={toggle.on}
-            onValueChange={toggle.set}
-            trackColor={{ false: theme.thread, true: theme.button }}
-            thumbColor={toggle.on ? theme.onButton : theme.muted}
-            ios_backgroundColor={theme.chip}
-            style={styles.switch}
-          />
+          <View style={styles.switch}>
+            <RowSwitch {...toggle} theme={theme} />
+          </View>
         )}
       </View>
       {/* Under the name; from the edge when the screen is narrow or the font large, so the choices keep their room. */}
       {open && <Opened style={[styles.panel, { paddingLeft: width < 350 || fontScale > 1.3 ? 14 : 48 }]}>{props.children}</Opened>}
+    </View>
+  );
+}
+
+/** A row that only tells: a name and its value, no arrow and nothing to tap. */
+export function InfoRow(props: { icon: IconName; name: string; value: string; theme: Theme }) {
+  const { theme } = props;
+  return (
+    <View accessible style={styles.info}>
+      <Icon name={props.icon} size={22} color={theme.longInk} />
+      <Text style={[styles.words, styles.name, { color: theme.text }]}>{props.name}</Text>
+      <Text style={[styles.value, { color: theme.muted }]}>{props.value}</Text>
     </View>
   );
 }
@@ -95,7 +130,10 @@ const styles = StyleSheet.create({
   line: { height: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   main: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 6 },
-  name: { flex: 1, fontSize: 17, lineHeight: 23 },
+  info: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 6 },
+  words: { flex: 1 },
+  name: { fontSize: 17, lineHeight: 23 },
+  note: { fontSize: 15, lineHeight: 21 },
   value: { flexShrink: 1, maxWidth: '55%', textAlign: 'right', fontSize: 15, lineHeight: 21, fontWeight: '600' },
   turned: { transform: [{ rotate: '180deg' }] },
   goes: { transform: [{ rotate: '-90deg' }] },

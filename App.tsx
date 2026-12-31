@@ -475,9 +475,20 @@ export default function App() {
         ) : screen === 'putaway' ? (
           <PutAwayScreen t={t} theme={theme} points={points} onOpen={setOpenId} onBack={() => setScreen('settings')} />
         ) : screen === 'about' ? (
-          <AboutScreen t={t} theme={theme} language={settings.language} handful={settings.handful} onBack={() => setScreen('settings')} onGo={setScreen} />
+          <AboutScreen t={t} theme={theme} language={settings.language} handful={settings.handful} onBack={() => setScreen('settings')} />
         ) : screen === 'help' ? (
-          <HelpScreen t={t} theme={theme} onBack={() => setScreen('settings')} onGo={setScreen} />
+          <HelpScreen
+            t={t}
+            theme={theme}
+            settings={settings}
+            points={points}
+            allowed={(perm ?? 'granted') === 'granted'}
+            onChange={changeSettings}
+            onTurnOn={() => void turnOn()}
+            onAwake={() => void sleepOrWake(false)}
+            onHome={() => setScreen('home')}
+            onBack={() => setScreen('settings')}
+          />
         ) : screen === 'sky' ? (
           <SkyScreen t={t} theme={theme} points={points} onBack={() => setScreen('home')} />
         ) : (

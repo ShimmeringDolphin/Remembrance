@@ -10,12 +10,12 @@ import { Icon } from './icons';
 import { KeyboardLift } from './KeyboardLift';
 import { useReduceMotion } from './useReduceMotion';
 
-export function BottomSheet(props: { visible: boolean; title: string; /** A symbol before the title. */ mark?: ReactNode; t: Strings; theme: Theme; onClose: () => void; children: ReactNode }) {
+export function BottomSheet(props: { visible: boolean; title: string; /** A symbol before the title. */ mark?: ReactNode; t: Strings; theme: Theme; onClose: () => void; /** Once the panel's window is on screen. */ onShow?: () => void; children: ReactNode }) {
   const { theme } = props;
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   return (
-    <Modal visible={props.visible} transparent statusBarTranslucent animationType={reduce ? 'none' : 'slide'} onRequestClose={props.onClose}>
+    <Modal visible={props.visible} transparent statusBarTranslucent animationType={reduce ? 'none' : 'slide'} onShow={props.onShow} onRequestClose={props.onClose}>
       <KeyboardLift ground={theme.background} style={[styles.scrim, { backgroundColor: theme.scrim, paddingTop: insets.top + 24 }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={props.onClose} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: 16 }]}>

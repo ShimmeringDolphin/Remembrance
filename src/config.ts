@@ -12,5 +12,5 @@ export const PRIVACY_POLICY = 'https://sites.google.com/view/memory-sky/privacy-
 /** The official name, the same in every language: the store, the website and the privacy page use it. The Hindi and Gujarati names are in `languages/` and `strings.ts`. */
 export const BRAND = 'Memory Sky';
 export const MADE_BY = 'Shimmering Dolphin';
-/** The line after "Hindi and Gujarati reviewed by". */
+/** The line after "Translation review". */
 export const TRANSLATION_REVIEW = 'Shimmering Dolphin';

@@ -35,6 +35,11 @@ const PATHS = {
   box: 'M4 5h16v4H4zM5.5 9v10h13V9M10 13h4',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.1',
   about: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.6v.1',
+  mail: 'M3 6h18v12H3zM3.5 6.5l8.5 7 8.5-7',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1',
+  phone: 'M7 2.5h10v19H7zM11 18.5h2',
+  person: 'M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM5 20a7 7 0 0 1 14 0',
+  leave: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   voice: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
 } as const;
 /** Filled shapes: play and stop read better solid. */
