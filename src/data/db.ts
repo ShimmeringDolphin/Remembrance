@@ -124,15 +124,15 @@ export async function editPoint(id: string, text: string): Promise<void> {
   await d.runAsync('UPDATE points SET text = ?, updated_at = ? WHERE id = ?', text, new Date().toISOString(), id);
 }
 
-/** Moves a point to the other category unless that one is full. */
-export async function movePoint(id: string, category: Category): Promise<boolean> {
+/** Moves a point to the other category unless that one is full. `first` is day 1 of a Daily point (see core/firstDay). */
+export async function movePoint(id: string, category: Category, first: Date): Promise<boolean> {
   const d = await db();
   const r = await d.runAsync(
     `UPDATE points SET category = ?, updated_at = ?, expires_at = ?, pace = 'normal'
      WHERE id = ? AND category <> ?
        AND (archived = 1 OR (SELECT COUNT(*) FROM points WHERE category = ? AND archived = 0) < ?)`,
     // A Daily point always has a last day (the default, as when adding); Long-term has none.
-    category, new Date().toISOString(), category === 'daily' ? expiryFor(new Date(), DEFAULT_DAILY_DAYS).toISOString() : null, id, category, category, MAX_PER_CATEGORY,
+    category, new Date().toISOString(), category === 'daily' ? expiryFor(first, DEFAULT_DAILY_DAYS).toISOString() : null, id, category, category, MAX_PER_CATEGORY,
   );
   return r.changes === 1;
 }
@@ -169,14 +169,14 @@ export async function putAway(id: string): Promise<void> {
   await d.runAsync('UPDATE points SET archived = 1, updated_at = ? WHERE id = ?', new Date().toISOString(), id);
 }
 
-/** Brings a put-away point back unless its category is full. */
-export async function bringBack(id: string): Promise<boolean> {
+/** Brings a put-away point back unless its category is full. `first` is day 1 of a Daily point (see core/firstDay). */
+export async function bringBack(id: string, first: Date): Promise<boolean> {
   const d = await db();
   const r = await d.runAsync(
     `UPDATE points SET archived = 0, updated_at = ?, expires_at = CASE WHEN category = 'daily' THEN ? ELSE NULL END
      WHERE id = ? AND archived = 1
        AND (SELECT COUNT(*) FROM points p WHERE p.category = points.category AND p.archived = 0) < ?`,
-    new Date().toISOString(), expiryFor(new Date(), DEFAULT_DAILY_DAYS).toISOString(), id, MAX_PER_CATEGORY,
+    new Date().toISOString(), expiryFor(first, DEFAULT_DAILY_DAYS).toISOString(), id, MAX_PER_CATEGORY,
   );
   return r.changes === 1;
 }

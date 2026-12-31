@@ -11,7 +11,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Daily points that stop (from main PRs #17 and #19)
 
-- When adding a Daily point, "Repeat for" sets 1 to 6 days, counting today (default 1). Its `expiresAt` is local midnight after the last day. Choosing 7+ saves it as Long-term, which never stops.
+- When adding a Daily point, "Repeat for" sets 1 to 6 days, counting today (default 1). When the point would not come back any more today (after the last reminder, or with no turn left), day 1 is tomorrow and the Add sheet says so; the same when a point is brought back or moved to Daily (`src/core/firstDay.ts`, which asks the planner). Its `expiresAt` is local midnight after the last day. Choosing 7+ saves it as Long-term, which never stops.
 - Expired points are put away whenever reminders are rebooked (app open, return to the front, any change). The planner never books a point at or after its expiry.
 - Bringing a point back or moving it to Long-term clears its expiry. Points written before this change never expire (migration 2 adds `expires_at`).
 - Cards show "Last day: today" or the date.
@@ -62,7 +62,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 ## First run
 
 - Two screens (`src/ui/Setup.tsx`), nothing else before the first reminder. **1:** a language button (opens the language choice, see Settings), one box and four example lines; tapping one fills the box. **2:** a picture of the reminder with the user's own words and the real time of the first one, the day as an arc of stars, Start and End nudged by 30 minutes, and three rates (A few: every 2 hours, Hourly, Many: every 30 minutes) with "About N a day". "Remind me" asks the phone for permission; "Not now" skips it. Everything is already set, so two taps and one line are enough.
-- The first point is saved as **Long-term** (owner, 2026-12-31): it keeps coming until the user changes it. As a Daily point for one day it stopped at the first midnight, and one written late in the evening never came at all. Points added later still start at Daily, 1 day.
+- The first point is saved as **Long-term** (owner, 2026-12-31): it keeps coming until the user changes it. As a Daily point for one day it stopped at the first midnight, and one written late in the evening never came at all. Points added later still start at Daily, 1 day, counted from tomorrow when it is too late today.
 - What is typed is kept (`setupDraft` in `kv`) until setup ends, so leaving in the middle loses nothing. Start and End each have a column of equal width and the time a line of its own, so 10:30 takes no more room than 10:00.
 - Quiet hours are not asked here; they stay in Settings (up to 3).
 

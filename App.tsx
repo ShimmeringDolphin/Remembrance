@@ -10,6 +10,7 @@ import { useAppFonts } from './src/app/useAppFonts';
 import { useListening } from './src/app/useListening';
 import type { Booked } from './src/core/appearances';
 import { DEFAULT_DAILY_DAYS, expiryFor, resolveDays } from './src/core/expiry';
+import { dayOne } from './src/core/firstDay';
 import { dueFromData, freshIds, idsFromData, momentPoints, parseShown, reviewTarget } from './src/core/moment';
 import { makeBackup, parseBackup, planRestore } from './src/core/backup';
 import { markSeen, NO_TIPS_SEEN, parseTips, skipAll, tipsToString, type TipId, type TipState } from './src/core/tips';
@@ -347,7 +348,7 @@ export default function App() {
     // More than 6 days is saved as Long-term, which never stops.
     const r = resolveDays(days);
     const cat: Category = category === 'daily' && r.longTerm ? 'long_term' : category;
-    const expires = cat === 'daily' ? expiryFor(new Date(), r.days).toISOString() : null;
+    const expires = cat === 'daily' ? expiryFor(dayOne(points, settingsRef.current, new Date()), r.days).toISOString() : null;
     const ok = await data.addPoint(text, cat, expires);
     if (ok) {
       await refresh();
@@ -441,6 +442,7 @@ export default function App() {
   };
 
   const actions = makePointActions({
+    settings: () => settingsRef.current,
     points,
     close: () => setOpenId(null),
     changed: async () => {
