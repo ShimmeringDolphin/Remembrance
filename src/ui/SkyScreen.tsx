@@ -30,7 +30,7 @@ export function SkyScreen(props: { t: Strings; theme: Theme; points: Point[]; on
   return (
     <View style={[styles.wrap, { backgroundColor: theme.sky }]}>
       <Header title={t.skyTitle} backLabel={t.back} onBack={props.onBack} color={theme.skyHead} titleColor={theme.skyHead} />
-      <Text style={[styles.body, { color: theme.skyText }]}>{fill(t.skyBody, { n: totalAppearances(points) })}</Text>
+      <Text style={[styles.body, { color: theme.skyText }]}>{fill(t.skyBody, { n: totalAppearances(points) })}{stars.length === 0 ? ` ${t.emptyHint}` : ''}</Text>
       <View style={{ width: side, height: side }}>
         <Svg width={side} height={side} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {DOTS.map((d, i) => (

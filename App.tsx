@@ -26,7 +26,7 @@ import { isSamsung, openBatterySettings } from './src/notify/phoneSettings';
 import { dismissLateTip, lateTipNow } from './src/notify/timing';
 import { FontContext } from './src/ui/AppText';
 import { forgetVoices, setEnglishInIndian, warmVoice } from './src/notify/voice';
-import { askPermission, countCome, dismissEmpty, dismissSeen, tidyShade, initNotifications, permission, syncReminders, type Permission } from './src/notify/reminders';
+import { askPermission, countCome, dismissEmpty, dismissSeen, tidyShade, initNotifications, isSample, permission, syncReminders, type Permission } from './src/notify/reminders';
 import { themeFor } from './src/theme/calmStudy';
 import { updateWidget } from './src/widget/update';
 import { HelpScreen } from './src/ui/HelpScreen';
@@ -75,6 +75,8 @@ export default function App() {
   }, [screen]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [remindersPassed, setRemindersPassed] = useState(0);
+  // Once open, the sky stays open, also after its points are deleted.
+  const [skyKept, setSkyKept] = useState(false);
   const [tipSeen, setTipSeen] = useState(true);
   // Off until the saved tips are read, so a tip never flashes at start-up.
   const [tips, setTips] = useState<TipState>(skipAll());
@@ -176,15 +178,22 @@ export default function App() {
         setTipSeen((await data.getValue('batteryTipSeen')) === '1');
         setTips(parseTips(await data.getValue('tips')));
         setSeenShown(await data.getValue('seenShown'));
+        setSkyKept((await data.getValue('skyOpened')) === '1');
         setPoints(await data.listPoints());
       } finally {
         setReady(true); // the points are read: show them, and do the rest behind them
       }
-      await initNotifications(strings(settingsRef.current.language).appName, strings(settingsRef.current.language).soundChannel);
+      await initNotifications(strings(settingsRef.current.language).appName);
       setPerm(await permission());
       await catchUp();
     })();
   }, [catchUp]);
+
+  useEffect(() => {
+    if (!ready || skyKept || !skyUnlocked(points, 0, false)) return;
+    setSkyKept(true);
+    void data.setValue('skyOpened', '1').catch(() => undefined); // tried again on the next open
+  }, [ready, skyKept, points]);
 
   // Tapping a reminder opens its points as a moment, once per notification.
   useEffect(() => {
@@ -232,7 +241,8 @@ export default function App() {
   // A reminder that arrives while the app is open: count it and move "latest" on to it.
   // One event listener, no polling; it fires only when a notification is shown.
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(() => {
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      if (isSample(n)) return;
       void tidyShade();
       void catchUp();
     });
@@ -489,7 +499,7 @@ export default function App() {
             fresh={fresh}
             latestNew={!!lastShown && lastShown.at !== seenShown && !isReviewed(reviewed, new Date(lastShown.at))}
             reviewed={reviewed}
-            skyOpen={skyUnlocked(points, remindersPassed, TESTING)}
+            skyOpen={skyKept || skyUnlocked(points, remindersPassed, TESTING)}
             listening={listening}
             permission={perm ?? 'granted'}
             batteryTip={Platform.OS === 'android' && perm === 'granted' && !tipSeen}

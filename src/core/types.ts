@@ -1,5 +1,7 @@
 // Data model. Keep in sync with docs/SPEC.md.
 
+import type { Loudness, Tune } from './sounds';
+
 export type Language = 'en' | 'hi' | 'gu';
 export type Category = 'daily' | 'long_term';
 /** `note` today. `qa` is reserved for question-and-answer points (a later, opt-in mode). */
@@ -63,8 +65,11 @@ export interface Settings {
   readAloud: boolean;
   /** In a line that mixes English with Hindi or Gujarati, read the English parts with that Indian voice (no slow voice change). */
   englishInIndian: boolean;
-  /** A soft chime with each reminder. Off by default: reminders are silent. */
+  /** A sound with each reminder. Off by default: reminders are silent. */
   sound: boolean;
+  /** Which sound, and how strong, when `sound` is on. */
+  tune: Tune;
+  loudness: Loudness;
   /** When Asleep was tapped (ISO), or null while Awake. The morning prompts are tied to the first start time after it. */
   asleepSince: string | null;
   /** A late-Awake session the user chose outside the hours: reminders from `start` to `end` (ISO), or null. */

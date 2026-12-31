@@ -42,7 +42,7 @@ test('times parse, format, shift across midnight and measure windows', () => {
 });
 
 test('defaults are hourly 07:00 to 22:00, awake, not private, not read aloud, silent', () => {
-  assert.deepEqual(defaultSettings('hi'), { from: '07:00', to: '22:00', every: 60, asleep: false, mode: 'hours', quiet: [], privateMode: false, language: 'hi', readAloud: false, englishInIndian: false, sound: false, asleepSince: null, session: null, morningPrompt: true, handful: 3 });
+  assert.deepEqual(defaultSettings('hi'), { from: '07:00', to: '22:00', every: 60, asleep: false, mode: 'hours', quiet: [], privateMode: false, language: 'hi', readAloud: false, englishInIndian: false, sound: false, tune: 'chime', loudness: 'medium', asleepSince: null, session: null, morningPrompt: true, handful: 3 });
   assert.equal(mergeSettings({ sound: true }, 'en').sound, true);
   assert.equal(mergeSettings({ sound: 'yes' }, 'en').sound, false);
 });
@@ -206,7 +206,7 @@ test('stars grow with appearances, never shrink, keep their place and skip put-a
   assert.equal(sky.length, 8);
   for (const s of sky) assert.ok(s.x > 0 && s.x < 1 && s.y > 0 && s.y < 1);
   assert.deepEqual(layoutSky([...pts, point('new')]).slice(0, 8), sky);
-  assert.equal(totalAppearances(pts), 40);
+  assert.equal(totalAppearances([...pts, point('away', { archived: true, appearances: 10 })]), 50);
 });
 
 test('the sky opens at 30 appearances, or after 3 reminders only while testing', () => {
@@ -215,6 +215,13 @@ test('the sky opens at 30 appearances, or after 3 reminders only while testing',
   assert.equal(skyUnlocked(few, 2, true), false);
   assert.equal(skyUnlocked(few, 3, true), true);
   assert.equal(skyUnlocked([point('b', { appearances: 30 })], 0, false), true);
+});
+
+test('one new Daily point a day opens the sky: points put away after their last day still count', () => {
+  // The tester's case: 24 appearances a day, and each day's point is put away the next morning.
+  const day1 = point('d1', { appearances: 24, archived: true });
+  assert.equal(skyUnlocked([day1, point('d2', { appearances: 5 })], 0, false), false);
+  assert.equal(skyUnlocked([day1, point('d2', { appearances: 6 })], 0, false), true);
 });
 
 test('a moment glows on Home for 90 minutes after its reminder, then stops', () => {
