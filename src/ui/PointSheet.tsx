@@ -41,7 +41,9 @@ export function PointSheet(props: { point: Point | null; t: Strings; theme: Them
   if (!p) return null;
   const colour = tint(theme, p.category);
   const pillTheme = { ...theme, button: colour, onButton: onTint(theme, p.category) };
-  const daysLeft = daysFromToday(p.expiresAt, new Date());
+  // Six days written late in the evening count from tomorrow, so seven can be left tonight.
+  const left = daysFromToday(p.expiresAt, new Date());
+  const daysLeft = left === null ? null : Math.min(left, MAX_DAILY_DAYS);
   const clean = cleanText(text);
   const other = p.category === 'daily' ? 'long_term' : 'daily';
   const seen = p.appearances === 0 ? t.appearedNone : p.appearances === 1 ? t.appearedOnce : fill(t.appeared, { n: p.appearances });

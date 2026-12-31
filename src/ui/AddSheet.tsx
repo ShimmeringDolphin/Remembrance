@@ -11,7 +11,7 @@ import { onTint, tint, type Theme } from '../theme/calmStudy';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './parts';
 
-export function AddSheet(props: { visible: boolean; t: Strings; theme: Theme; onAdd: (text: string, category: Category, days: number) => Promise<boolean>; onClose: () => void }) {
+export function AddSheet(props: { visible: boolean; fromTomorrow: boolean; t: Strings; theme: Theme; onAdd: (text: string, category: Category, days: number) => Promise<boolean>; onClose: () => void }) {
   const { t, theme } = props;
   // Kept while the panel is closed, so a line half written is still there when it opens again.
   const [text, setText] = useState('');
@@ -57,7 +57,7 @@ export function AddSheet(props: { visible: boolean; t: Strings; theme: Theme; on
       <View style={styles.daysHead}>
         <Text style={[styles.label, { color: theme.text }]}>{t.howManyDays}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.words, { color: theme.muted }]}>
-          {longTerm ? t.daysLong : days === 1 ? t.daysToday : fill(t.daysMany, { n: days })}
+          {longTerm ? t.daysLong : days === 1 ? (props.fromTomorrow ? t.daysTomorrow : t.daysToday) : fill(props.fromTomorrow ? t.daysManyTomorrow : t.daysMany, { n: days })}
         </Text>
       </View>
       <View style={styles.pills} accessibilityRole="radiogroup" accessibilityLabel={t.howManyDays}>

@@ -7,6 +7,7 @@ import { PointText, Text } from './AppText';
 
 import type { Status } from '../core/awake';
 import { dayLine, firstWritten, nextReminder } from '../core/dayline';
+import { comesToday } from '../core/firstDay';
 import { daysFromToday, lastDayOf, sameDay } from '../core/expiry';
 import { MAX_PER_CATEGORY } from '../core/limits';
 import { paceFor } from '../core/pace';
@@ -257,7 +258,7 @@ export function Home(props: Props) {
         onSky={props.onSky}
         onSettings={props.onSettings}
       />
-      <AddSheet visible={adding} t={t} theme={theme} onAdd={add} onClose={() => setAdding(false)} />
+      <AddSheet visible={adding} fromTomorrow={adding && !comesToday(points, settings, now)} t={t} theme={theme} onAdd={add} onClose={() => setAdding(false)} />
       <BottomSheet visible={helpOpen && (props.lateTip || props.batteryTip)} title={props.lateTip ? t.lateTipTitle : t.batteryTipTitle} t={t} theme={theme} onClose={() => setHelpOpen(false)}>
         <Text style={[styles.help, { color: theme.text }]}>{props.lateTip ? t.lateTipBody : t.batteryTipBody}</Text>
         {props.samsung && <Text style={[styles.help, { color: theme.text }]}>{t.lateTipSamsung}</Text>}
