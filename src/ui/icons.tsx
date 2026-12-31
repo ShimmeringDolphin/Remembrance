@@ -24,6 +24,18 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   minus: 'M6 12h12',
   open: 'M6 9l6 6 6-6',
+  quiet: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  cards: 'M4 8h12v12H4zM8 8V4h12v12h-4',
+  sunrise: 'M4 18h16M7 14a5 5 0 0 1 10 0M12 4v3M5 8l1.5 1.5M19 8l-1.5 1.5',
+  speak: 'M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+  letters: 'M3 18l4.5-12L12 18M4.5 14h6M20 12.5v5.5M20 15.25a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0z',
+  backUp: 'M12 15V4M8 8l4-4 4 4M5 14v6h14v-6',
+  restore: 'M12 4v11M8 11l4 4 4-4M5 14v6h14v-6',
+  box: 'M4 5h16v4H4zM5.5 9v10h13V9M10 13h4',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.1',
+  about: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.6v.1',
+  voice: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
 } as const;
 /** Filled shapes: play and stop read better solid. */
 const SOLID = { review: 'M8 5v14l11-7z', stop: 'M8.5 6.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z' } as const;

@@ -124,26 +124,26 @@ export async function editPoint(id: string, text: string): Promise<void> {
   await d.runAsync('UPDATE points SET text = ?, updated_at = ? WHERE id = ?', text, new Date().toISOString(), id);
 }
 
-/** Moves a point to the other category unless that one is full. `first` is day 1 of a Daily point (see core/firstDay). */
-export async function movePoint(id: string, category: Category, first: Date): Promise<boolean> {
+/** Moves a point to the other category unless that one is full. A Daily point then comes back for `days` days from `first` (see core/firstDay). */
+export async function movePoint(id: string, category: Category, first: Date, days: number = DEFAULT_DAILY_DAYS): Promise<boolean> {
   const d = await db();
   const r = await d.runAsync(
     `UPDATE points SET category = ?, updated_at = ?, expires_at = ?, pace = 'normal'
      WHERE id = ? AND category <> ?
        AND (archived = 1 OR (SELECT COUNT(*) FROM points WHERE category = ? AND archived = 0) < ?)`,
-    // A Daily point always has a last day (the default, as when adding); Long-term has none.
-    category, new Date().toISOString(), category === 'daily' ? expiryFor(first, DEFAULT_DAILY_DAYS).toISOString() : null, id, category, category, MAX_PER_CATEGORY,
+    // A Daily point always has a last day; Long-term has none.
+    category, new Date().toISOString(), category === 'daily' ? expiryFor(first, resolveDays(days).days).toISOString() : null, id, category, category, MAX_PER_CATEGORY,
   );
   return r.changes === 1;
 }
 
-/** Sets the last day of a live Daily point: it comes back through `days` days counting today as 1. */
-export async function setDays(id: string, days: number): Promise<void> {
+/** Sets the last day of a live Daily point: it comes back for `days` days from `first`. */
+export async function setDays(id: string, days: number, first: Date): Promise<void> {
   const d = await db();
   const { days: n } = resolveDays(days);
   await d.runAsync(
     "UPDATE points SET expires_at = ?, updated_at = ? WHERE id = ? AND category = 'daily' AND archived = 0",
-    expiryFor(new Date(), n).toISOString(), new Date().toISOString(), id,
+    expiryFor(first, n).toISOString(), new Date().toISOString(), id,
   );
 }
 
