@@ -26,9 +26,10 @@ let generation = 0;
 /**
  * Speaks every text in turn, each part in the voice of its own script (English, Hindi, Gujarati), so lines that mix
  * them are read properly whatever the app language is. `language` is used only for text with no letters. The whole
- * list is one chain: each part waits for the one before it. `onEnd` runs when it finishes, is stopped, or fails.
+ * list is one chain: each part waits for the one before it. `onEnd` runs when it finishes, is stopped, or fails;
+ * `onStart` each time a part is first heard.
  */
-export function speakAll(texts: readonly string[], language: Language, onEnd?: () => void, gapMs = 0): void {
+export function speakAll(texts: readonly string[], language: Language, onEnd?: () => void, gapMs = 0, onStart?: () => void): void {
   const mine = generation;
   void phoneVoices().then((voices) => {
     if (mine !== generation) return onEnd?.();
@@ -43,7 +44,7 @@ export function speakAll(texts: readonly string[], language: Language, onEnd?: (
           // If Android closed the phone's speech engine and this app lost its link, the library never says "done";
           // the guard then ends the part itself, so a card is never held up for ever.
           const g = guardSpeech(done, START_SPEECH_MS, maxSpeechMs(run.text.length));
-          Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onStart: g.started, onDone: g.finish, onStopped: g.finish, onError: g.finish });
+          Speech.speak(run.text, { language: VOICE[run.language], voice: chosen[run.language], rate: 0.9, onStart: () => { g.started(); onStart?.(); }, onDone: g.finish, onStopped: g.finish, onError: g.finish });
         },
         alive,
         () => (gapMs > 0 && k + 1 < texts.length ? void setTimeout(() => playText(k + 1), gapMs) : playText(k + 1)),
@@ -69,8 +70,8 @@ export async function chosenVoices(): Promise<Record<Language, string | undefine
 }
 
 /** Speaks one text; see `speakAll`. */
-export function speak(text: string, language: Language, onEnd?: () => void): void {
-  speakAll([text], language, onEnd);
+export function speak(text: string, language: Language, onEnd?: () => void, onStart?: () => void): void {
+  speakAll([text], language, onEnd, 0, onStart);
 }
 
 export function stopSpeaking(): void {
@@ -83,9 +84,11 @@ export function stopSpeaking(): void {
 }
 
 /** Reads a point: in the user's own recorded voice if it has one, otherwise the phone's voice. */
-export function say(p: Pick<Point, 'text' | 'voice'>, language: Language, onEnd?: () => void): void {
-  if (p.voice) playRecording(p.voice, onEnd);
-  else speak(p.text, language, onEnd);
+export function say(p: Pick<Point, 'text' | 'voice'>, language: Language, onEnd?: () => void, onStart?: () => void): void {
+  if (p.voice) {
+    playRecording(p.voice, onEnd);
+    onStart?.();
+  } else speak(p.text, language, onEnd, onStart);
 }
 
 /** How many voices the phone's current speech engine offers for each language (null if it cannot say). */

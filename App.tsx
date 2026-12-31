@@ -18,6 +18,7 @@ import { goAsleep, startSession, statusFor, tapAwake, type AwakeAction } from '.
 import { isReviewed, markReviewed, parseReviewed } from './src/core/review';
 import { mergeSettings } from './src/core/settings';
 import { skyUnlocked } from './src/core/sky';
+import { speed } from './src/core/speed';
 import type { Category, Point, Settings } from './src/core/types';
 import * as data from './src/data/db';
 import { deviceLanguage, fill, strings } from './src/i18n/strings';
@@ -165,7 +166,10 @@ export default function App() {
     // A wake-up prompt only opens the start button; it never changes settings by itself.
     if ((content as { prompt?: unknown } | null)?.prompt === true) setStartOpen(true);
     const ids = idsFromData(content);
-    if (ids.length > 0) setMoment({ ids, at: dueFromData(content) });
+    if (ids.length > 0) {
+      speed.tapped();
+      setMoment({ ids, at: dueFromData(content) });
+    }
     try {
       Notifications.clearLastNotificationResponse();
     } catch {
@@ -223,6 +227,7 @@ export default function App() {
         stopListening();
         return;
       }
+      speed.opened();
       setPerm(await permission());
       await rebook();
       setLateTip(await lateTipNow());

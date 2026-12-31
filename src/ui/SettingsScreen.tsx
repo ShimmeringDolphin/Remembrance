@@ -9,6 +9,7 @@ import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
 import { nextTip, TIP_IDS, tipEdge, tipScrollTarget, type TipId, type TipState } from '../core/tips';
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
+import { speed, speedText } from '../core/speed';
 import { shiftTime } from '../core/time';
 import type { Language, Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
@@ -55,6 +56,7 @@ function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples
       {info && info.next.length > 0 && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagNext, { times: info.next.map(when).join(', ') })}</Text>}
       {used && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoiceUsed, used)}</Text>}
       {voices && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoices, voices)}</Text>}
+      {speed.runs().map((r, i) => <Text key={i} style={[styles.hint, { color: theme.muted }]}>{fill(t.diagSpeed, speedText(r))}</Text>)}
       <Text style={[styles.hint, { color: theme.muted }]}>{props.asleep ? t.diagAsleep : t.diagAwake}</Text>
       <Button label={t.diagRefresh} theme={theme} kind="plain" onPress={() => void load()} />
       {props.onSamples && <Button label={t.diagSamples} theme={theme} kind="plain" onPress={() => void props.onSamples?.()} />}

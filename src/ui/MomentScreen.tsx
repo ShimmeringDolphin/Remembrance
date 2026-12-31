@@ -8,6 +8,7 @@ import { PointText, Text } from './AppText';
 import { lastDayOf, sameDay } from '../core/expiry';
 import { starGrowth } from '../core/moment';
 import { layoutSky } from '../core/sky';
+import { speed } from '../core/speed';
 import type { Language, Point } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { missingVoices, say, speechDown, stopAll } from '../notify/voice';
@@ -42,6 +43,7 @@ export function MomentScreen(props: Props) {
   useEffect(() => {
     if (last) props.onLast();
   }, [last]);
+  useEffect(() => speed.card(), []);
   // The phone's Back leaves the moment (the same as Done) instead of leaving the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -82,9 +84,14 @@ export function MomentScreen(props: Props) {
     const run = ++playRun.current;
     setSpoke(true);
     setSpeaking(true);
-    say(p, props.language, () => {
-      if (playRun.current === run) setSpeaking(false);
-    });
+    say(
+      p,
+      props.language,
+      () => {
+        if (playRun.current === run) setSpeaking(false);
+      },
+      speed.voice,
+    );
   };
   // With the Settings switch on, each card is read as it appears. Private points are only read from a tap.
   useEffect(() => {
