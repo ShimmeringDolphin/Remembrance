@@ -299,6 +299,7 @@ const en = {
   langEn: 'English',
   langHi: 'हिन्दी',
   langGu: 'ગુજરાતી',
+  moreLanguages: "More languages",
 };
 
 export type StringKey = keyof typeof en;
@@ -600,6 +601,7 @@ const hi: Strings = {
   langEn: 'English',
   langHi: 'हिन्दी',
   langGu: 'ગુજરાતી',
+  moreLanguages: "और भाषाएँ",
 };
 
 const gu: Strings = {
@@ -898,6 +900,7 @@ const gu: Strings = {
   langEn: 'English',
   langHi: 'हिन्दी',
   langGu: 'ગુજરાતી',
+  moreLanguages: "વધુ ભાષાઓ",
 };
 
 export const STRINGS: Record<Language, Strings> = { en, hi, gu };

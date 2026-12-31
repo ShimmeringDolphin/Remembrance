@@ -15,7 +15,8 @@ import { fill, type Strings } from '../i18n/strings';
 import type { Theme } from '../theme/calmStudy';
 import { clock } from './clock';
 import { Icon, type IconName } from './icons';
-import { Button, Choice } from './parts';
+import { LanguageChoice, languageName } from './LanguageChoice';
+import { Button } from './parts';
 import { Star } from './Star';
 
 /** What setup hands over: the line, and the hours and pace the user saw. */
@@ -82,7 +83,6 @@ export function Setup(props: Props) {
   const footer = [styles.footer, { paddingBottom: insets.bottom + 12 }];
 
   if (step === 1) {
-    const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
     const ideas = [t.ideaSmile, t.ideaWater, t.example2, t.example1];
     return (
       <KeyboardAvoidingView style={[styles.wrap, { backgroundColor: theme.background }]} behavior="padding">
@@ -91,30 +91,26 @@ export function Setup(props: Props) {
             <Text style={[styles.brand, { color: theme.skyHead }]}>{t.appName}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t.language}: ${langs.find(([l]) => l === settings.language)![1]}`}
+              accessibilityLabel={`${t.language}: ${languageName(settings.language, t)}`}
               accessibilityState={{ expanded: langOpen }}
               onPress={() => setLangOpen((v) => !v)}
               style={[styles.lang, { borderColor: theme.skyText }]}
             >
               <Icon name="language" size={20} color={theme.skyHead} />
-              <PointText style={[styles.langText, { color: theme.skyHead }]}>{langs.find(([l]) => l === settings.language)![1]}</PointText>
+              <PointText style={[styles.langText, { color: theme.skyHead }]}>{languageName(settings.language, t)}</PointText>
             </Pressable>
           </View>
           {langOpen && (
-            <View style={styles.langs} accessibilityRole="radiogroup" accessibilityLabel={t.language}>
-              {langs.map(([l, label]) => (
-                <Choice
-                  key={l}
-                  label={label}
-                  selected={settings.language === l}
-                  theme={theme}
-                  onPress={() => {
-                    props.onLanguage(l);
-                    setLangOpen(false);
-                  }}
-                />
-              ))}
-            </View>
+            <LanguageChoice
+              inUse={settings.language}
+              end
+              t={t}
+              theme={theme}
+              onChoose={(l) => {
+                props.onLanguage(l);
+                setLangOpen(false);
+              }}
+            />
           )}
           <Text accessibilityRole="header" style={[styles.title, { color: theme.skyHead }]}>{t.welcomeTitle}</Text>
         </View>
@@ -285,7 +281,6 @@ const styles = StyleSheet.create({
   brand: { fontSize: 17, fontWeight: '700' },
   lang: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1 },
   langText: { fontSize: 15, fontWeight: '600' },
-  langs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
   title: { fontSize: 26, lineHeight: 34, fontWeight: '700' },
   inner: { padding: 20, gap: 10 },
   label: { fontSize: 15, lineHeight: 21 },

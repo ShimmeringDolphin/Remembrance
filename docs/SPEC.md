@@ -61,7 +61,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## First run
 
-- Two screens (`src/ui/Setup.tsx`), nothing else before the first reminder. **1:** a language button (opens the three choices), one box and four example lines; tapping one fills the box. **2:** a picture of the reminder with the user's own words and the real time of the first one, the day as an arc of stars, Start and End nudged by 30 minutes, and three rates (A few: every 2 hours, Hourly, Many: every 30 minutes) with "About N a day". "Remind me" asks the phone for permission; "Not now" skips it. Everything is already set, so two taps and one line are enough.
+- Two screens (`src/ui/Setup.tsx`), nothing else before the first reminder. **1:** a language button (opens the language choice, see Settings), one box and four example lines; tapping one fills the box. **2:** a picture of the reminder with the user's own words and the real time of the first one, the day as an arc of stars, Start and End nudged by 30 minutes, and three rates (A few: every 2 hours, Hourly, Many: every 30 minutes) with "About N a day". "Remind me" asks the phone for permission; "Not now" skips it. Everything is already set, so two taps and one line are enough.
 - The first point is saved as **Long-term** (owner, 2026-12-31): it keeps coming until the user changes it. As a Daily point for one day it stopped at the first midnight, and one written late in the evening never came at all. Points added later still start at Daily, 1 day.
 - What is typed is kept (`setupDraft` in `kv`) until setup ends, so leaving in the middle loses nothing. Start and End each have a column of equal width and the time a line of its own, so 10:30 takes no more room than 10:00.
 - Quiet hours are not asked here; they stay in Settings (up to 3).
@@ -87,6 +87,9 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 - Settings opens with a **Your day** card: a midnight-to-midnight line with a star for each reminder the saved settings plan on an ordinary day (also while Asleep; when the closest two would be under 8 px apart, as at every 15 or 30 minutes, each run of reminders is drawn as one gold thread instead, still broken at quiet hours), quiet hours shaded (a range across midnight is two spans), times at 12, 6, 12, 6, 12, and the line "About N reminders a day, from X to Y." Drawn by `dayStrip` (`src/core/dayline.ts`) with the same planner; redrawn when settings change; no timer.
 - Section titles are normal headings above their cards (no small capitals); cards have no border. From and Until sit side by side when the screen is wide enough and stack otherwise. The footer says "Your points stay on this phone. They are not encrypted yet. No account, no ads, no tracking."
 - Settings has a Help and answers button above About, and Back from Help returns to Settings. Help: same cards, with "What the symbols mean" (closed until tapped) first; "Show the tips again" is the outlined button at the bottom instead of its own question.
+
+- **Large screens:** the app asks for portrait, which phones follow. Tablets and unfolded foldables with Android 16 ignore that and turn or resize it, so every screen has to work at any size. Today the phone layout stretches; a layout of its own comes later.
+- **Language** (`src/ui/LanguageChoice.tsx`, the same control in setup): English and Hindi are offered at once (owner, 2026-12-31); the others, for now Gujarati, come after "More languages", and a new language joins there (`src/core/languages.ts`). The language in use is always shown. A new user still starts in the phone's own language when the app has it, else English.
 
 ## Look (Sky colours)
 
