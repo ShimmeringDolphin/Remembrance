@@ -10,13 +10,14 @@ import { nextTip, TIP_IDS, tipEdge, tipScrollTarget, type TipId, type TipState }
 import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
 import { shiftTime } from '../core/time';
-import type { Language, Settings } from '../core/types';
+import type { Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
 import { readBooked } from '../notify/diagnostics';
 import { chosenVoices, voiceCounts } from '../notify/voice';
 import type { Theme } from '../theme/calmStudy';
 import { Button, Choice, Header } from './parts';
 import { DayStripCard } from './DayStripCard';
+import { LanguageChoice } from './LanguageChoice';
 import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
 import { OverflowMenu } from './OverflowMenu';
 import { QuietAdder } from './QuietAdder';
@@ -92,7 +93,6 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
   };
   const tipCard = (id: TipId, text: string) =>
     tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
-  const langs: [Language, string][] = [['en', t.langEn], ['hi', t.langHi], ['gu', t.langGu]];
 
   // Where the card a tip explains starts, so the page can scroll to show the whole card with its tip (a tall card would otherwise scroll off the top).
   const cardTops = useRef<Partial<Record<TipId, number>>>({});
@@ -247,9 +247,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
 
       {section(
         t.language,
-        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.language}>
-          {langs.map(([l, label]) => <Choice key={l} label={label} selected={s.language === l} theme={theme} onPress={() => set({ language: l })} />)}
-        </View>,
+        <LanguageChoice inUse={s.language} t={t} theme={theme} onChoose={(language) => set({ language })} />,
       )}
 
       {section(
