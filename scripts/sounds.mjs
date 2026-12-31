@@ -1,4 +1,4 @@
-// Writes the reminder tunes to assets/sounds: three tunes, each soft, medium and loud. Made here from plain sine
+// Writes the reminder tunes to assets/sounds: three tunes, each at five levels from quiet (1) to loud (5). Made here from plain sine
 // waves, so there is nothing to license. Run `node scripts/sounds.mjs` after changing a tune, then rebuild the app.
 import { writeFileSync } from 'node:fs';
 
@@ -10,7 +10,8 @@ const TUNES = {
   bowl: { seconds: 5, notes: [[0, 392, 1], [2.2, 392, 0.8]], partials: [[1, 1, 1.8], [1.004, 0.8, 1.8], [2.71, 0.45, 1.1], [5.1, 0.12, 0.5]] },
 };
 // `drive` squeezes the peaks so the tune sounds fuller, not only taller.
-const LEVELS = { soft: { peak: 0.25, drive: 1 }, medium: { peak: 0.55, drive: 1.6 }, loud: { peak: 0.95, drive: 3 } };
+// Each level is about 7 dB above the one before, so every step is clearly heard.
+const LEVELS = { 1: { peak: 0.05, drive: 1 }, 2: { peak: 0.11, drive: 1 }, 3: { peak: 0.25, drive: 1 }, 4: { peak: 0.55, drive: 1.6 }, 5: { peak: 0.95, drive: 3 } };
 
 for (const [name, tune] of Object.entries(TUNES)) {
   const n = Math.round(tune.seconds * RATE);

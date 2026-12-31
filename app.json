@@ -60,15 +60,21 @@
           "enableRemoteNotifications": false,
           "sounds": [
             "./assets/sounds/gentle.wav",
-            "./assets/sounds/chime_soft.wav",
-            "./assets/sounds/chime_medium.wav",
-            "./assets/sounds/chime_loud.wav",
-            "./assets/sounds/bells_soft.wav",
-            "./assets/sounds/bells_medium.wav",
-            "./assets/sounds/bells_loud.wav",
-            "./assets/sounds/bowl_soft.wav",
-            "./assets/sounds/bowl_medium.wav",
-            "./assets/sounds/bowl_loud.wav"
+            "./assets/sounds/chime_1.wav",
+            "./assets/sounds/chime_2.wav",
+            "./assets/sounds/chime_3.wav",
+            "./assets/sounds/chime_4.wav",
+            "./assets/sounds/chime_5.wav",
+            "./assets/sounds/bells_1.wav",
+            "./assets/sounds/bells_2.wav",
+            "./assets/sounds/bells_3.wav",
+            "./assets/sounds/bells_4.wav",
+            "./assets/sounds/bells_5.wav",
+            "./assets/sounds/bowl_1.wav",
+            "./assets/sounds/bowl_2.wav",
+            "./assets/sounds/bowl_3.wav",
+            "./assets/sounds/bowl_4.wav",
+            "./assets/sounds/bowl_5.wav"
           ]
         }
       ],

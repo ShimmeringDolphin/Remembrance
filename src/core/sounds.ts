@@ -2,7 +2,8 @@
 // channel of its own; the file names are listed in app.json, which puts them in the app at build time.
 import type { Settings } from './types';
 
-export const LOUDNESS = ['soft', 'medium', 'loud'] as const;
+/** The slider's stops, quiet to loud. Fixed, because each one is a sound file and a channel. */
+export const LOUDNESS = [1, 2, 3, 4, 5] as const;
 export type Loudness = (typeof LOUDNESS)[number];
 /** `gentle` is the first version's short chime; `phone` (Android only) is whatever tune the user picks in the phone's settings. */
 export const TUNES = ['chime', 'bells', 'bowl', 'gentle', 'phone'] as const;
@@ -16,8 +17,19 @@ export interface ReminderSound {
   file: string | null;
 }
 
-/** Only our own longer tunes come in three strengths. */
+/** Only our own longer tunes come in five strengths. */
 export const hasLoudness = (tune: Tune): boolean => tune !== 'gentle' && tune !== 'phone';
+
+/** Saved before the slider: the same three sounds are now stops 3, 4 and 5. */
+const OLD_LOUDNESS: Record<string, Loudness> = { soft: 3, medium: 4, loud: 5 };
+export const savedLoudness = (v: unknown): Loudness | undefined =>
+  LOUDNESS.find((x) => x === v) ?? (typeof v === 'string' && Object.hasOwn(OLD_LOUDNESS, v) ? OLD_LOUDNESS[v] : undefined);
+
+/** The stop under a finger at `x` on a slider `width` wide, where each stop has an equal share. */
+export function loudnessAt(x: number, width: number): Loudness {
+  const i = width > 0 ? Math.floor((x / width) * LOUDNESS.length) : 0;
+  return LOUDNESS[Math.min(LOUDNESS.length - 1, Math.max(0, i))];
+}
 
 export function soundFor(s: Pick<Settings, 'sound' | 'tune' | 'loudness'>): ReminderSound {
   if (!s.sound) return { channel: SILENT_CHANNEL, file: null };
