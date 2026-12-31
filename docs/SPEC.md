@@ -68,7 +68,7 @@ The data model lives in `src/core/types.ts`. This file says how the app behaves.
 
 ## Home layout (Sky look)
 
-- The keyboard lifts the Add sheet on Home, the box in setup (its button is pinned below a scrolling area so the keyboard never hides it) and the Restore sheet on both systems (`KeyboardAvoidingView` with `padding`): Android draws edge to edge in Expo SDK 58, so the window is not resized for the keyboard any more.
+- The keyboard lifts the Add sheet on Home, the box in setup (its button is pinned below a scrolling area so the keyboard never hides it) and the Restore sheet on both systems (`src/ui/KeyboardLift.tsx`: `KeyboardAvoidingView` with `padding`, with the strip behind the navigation bar kept below the lifted part so it is not counted twice): Android draws edge to edge in Expo SDK 58, so the window is not resized for the keyboard any more.
 
 - Points are white cards with no border; a star bullet in the category colour grows with how often the point has come back (radius 7 to 14 px on the Sky's own log scale; `src/core/star.ts`), grey when put away. Section headings show a count ("3 of 15").
 - **Top band** (stays put while the list scrolls): the name, one line of status, the Awake/Asleep switch (a seated figure and Zzz, not a sun and moon, which read as light and dark mode) and the day arc. Awake to Asleep turns the band to night and moves the sun along the arc into a moon, once, native driver, skipped with reduced motion.
