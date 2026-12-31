@@ -122,7 +122,7 @@ function Symbols(props: { t: Strings; theme: Theme }) {
   );
 }
 
-export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings' | 'about') => void; onTipsAgain: () => void }) {
+export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void; onGo: (to: 'home' | 'settings' | 'about') => void }) {
   const { t, theme } = props;
   const android = Platform.OS === 'android';
   const items: { q: string; a: string; actions?: { label: string; run: () => void }[] }[] = [
@@ -161,7 +161,6 @@ export function HelpScreen(props: { t: Strings; theme: Theme; onBack: () => void
           {item.actions?.map((a) => <Button key={a.label} label={a.label} theme={theme} kind="plain" onPress={a.run} />)}
         </Card>
       ))}
-      <Button label={t.tipsAgain} theme={theme} kind="plain" onPress={props.onTipsAgain} />
       </ScrollView>
     </View>
   );

@@ -16,11 +16,12 @@ export function makePointActions(deps: { points: readonly Point[]; settings: () 
   const first = (id: string) => dayOne(points, deps.settings(), new Date(), id);
   return {
     edit: (id, text) => void act(() => data.editPoint(id, text))(),
-    move: async (id, to) => (await act(() => data.movePoint(id, to, first(id)))()) as boolean,
-    // A last day of 1 to 6 days; more than that is Long-term, the same rule as when a point is added.
+    // 1 to 6 days is Daily; more than that is Long-term, the same rule as when a point is added.
     setDays: async (id, days) => {
-      if (resolveDays(days).longTerm) return (await act(() => data.movePoint(id, 'long_term', new Date()))()) as boolean;
-      await act(() => data.setDays(id, days))();
+      const to = resolveDays(days).longTerm ? 'long_term' : 'daily';
+      const now = points.find((p) => p.id === id)?.category;
+      if (now !== to) return (await act(() => data.movePoint(id, to, first(id), days))()) as boolean;
+      if (to === 'daily') await act(() => data.setDays(id, days, first(id)))();
       return true;
     },
     setPrivate: (id, v) => void act(() => data.setPrivate(id, v))(),

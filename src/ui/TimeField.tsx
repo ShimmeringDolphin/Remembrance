@@ -8,6 +8,7 @@ import { Text } from './AppText';
 import { formatTime, parseTime } from '../core/time';
 import { fill, type Strings } from '../i18n/strings';
 import type { Theme } from '../theme/calmStudy';
+import { clock } from './clock';
 import { Button } from './parts';
 
 function toDate(hhmm: string): Date {
@@ -41,11 +42,11 @@ export function TimeField(props: { label: string; value: string; onChange: (v: s
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={fill(props.t.setTime, { label: props.label, time: props.value })}
+        accessibilityLabel={fill(props.t.setTime, { label: props.label, time: clock(props.value) })}
         onPress={open}
         style={({ pressed }) => [styles.chip, { borderColor: theme.line, backgroundColor: pressed ? theme.soft : theme.background }]}
       >
-        <Text style={[styles.time, { color: theme.text }]}>{props.value}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.time, { color: theme.text }]}>{clock(props.value)}</Text>
       </Pressable>
       {Platform.OS === 'ios' && (
         <Modal visible={iosOpen} transparent animationType="slide" onRequestClose={() => setIosOpen(false)}>
@@ -71,8 +72,9 @@ export function TimeField(props: { label: string; value: string; onChange: (v: s
 }
 
 const styles = StyleSheet.create({
-  chip: { minWidth: 84, minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  time: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  /** One width whatever the time, so 10:30 pm takes no more room than 7 am. */
+  chip: { width: 96, minHeight: 48, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  time: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
   scrim: { flex: 1, justifyContent: 'flex-end' },
   sheet: { padding: 20, paddingBottom: 36, borderTopLeftRadius: 20, borderTopRightRadius: 20, gap: 10 },
   label: { fontSize: 18, fontWeight: '700', textAlign: 'center' },

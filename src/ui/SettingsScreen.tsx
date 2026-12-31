@@ -1,320 +1,230 @@
-// Settings: when, how often, privacy, voice and language. Each in its own card, with a plain summary.
-import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+// Settings on about one screen: each row says what is chosen now and opens in place, one at a time.
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 
 import { APP_VERSION } from '../appInfo';
 import { dayStrip } from '../core/dayline';
-import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
-import { nextTip, TIP_IDS, tipEdge, tipScrollTarget, type TipId, type TipState } from '../core/tips';
-import { EVERY_CHOICES } from '../core/settings';
 import { HANDFUL_CHOICES } from '../core/planner';
+import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
+import { revealOffset } from '../core/reveal';
+import { EVERY_CHOICES } from '../core/settings';
 import { hasLoudness, LOUDNESS, TUNES } from '../core/sounds';
-import { speed, speedText } from '../core/speed';
 import { shiftTime } from '../core/time';
 import type { Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
-import { readBooked } from '../notify/diagnostics';
 import { choosePhoneTune, clearSample, hearSound } from '../notify/reminders';
-import { chosenVoices, forgetVoices, voiceCounts } from '../notify/voice';
 import type { Theme } from '../theme/calmStudy';
+import { clock } from './clock';
+import { DayStripView } from './DayStripView';
+import { Icon, type IconName } from './icons';
+import { LanguageChoice, languageName } from './LanguageChoice';
 import { Button, Choice, Header } from './parts';
-import { DayStripCard } from './DayStripCard';
-import { LanguageChoice } from './LanguageChoice';
-import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
-import { OverflowMenu } from './OverflowMenu';
 import { QuietAdder } from './QuietAdder';
+import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
+import { RowGroup, SettingsRow } from './SettingsRow';
+import { TestPanel } from './TestPanel';
 import { TimeField } from './TimeField';
-import { TipCard } from './TipCard';
+import { useReduceMotion } from './useReduceMotion';
 
 const STEP = 30;
 
-/** Test builds only: what the phone really has booked, readable without waiting. */
-function TestPanel(props: { t: Strings; theme: Theme; asleep: boolean; onSamples?: () => Promise<void> }) {
-  const { t, theme } = props;
-  const [info, setInfo] = useState<{ count: number; prompts: number; next: Date[] } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [voices, setVoices] = useState<{ en: number; hi: number; gu: number } | null>(null);
-  const [used, setUsed] = useState<{ en: string; hi: string; gu: string } | null>(null);
-  const load = useCallback(async () => {
-    try {
-      setInfo(await readBooked());
-      forgetVoices(); // Refresh asks the engine again
-      setVoices(await voiceCounts());
-      const c = await chosenVoices();
-      setUsed({ en: c.en ?? '-', hi: c.hi ?? '-', gu: c.gu ?? '-' });
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load, props.asleep]);
-  const when = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  return (
-    <View style={[styles.card, { borderColor: theme.line, backgroundColor: theme.surface }]}>
-      <Text style={[styles.section, { color: theme.muted }]}>{t.diagTitle}</Text>
-      <Text style={[styles.label, { color: theme.text }]}>{failed || !info ? t.diagUnknown : fill(t.diagBooked, { n: info.count })}</Text>
-      {info && info.prompts > 0 && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagPrompts, { n: info.prompts })}</Text>}
-      {info && info.next.length > 0 && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagNext, { times: info.next.map(when).join(', ') })}</Text>}
-      {used && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoiceUsed, used)}</Text>}
-      {voices && <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.diagVoices, voices)}</Text>}
-      {speed.runs().map((r, i) => <Text key={i} style={[styles.hint, { color: theme.muted }]}>{fill(t.diagSpeed, speedText(r))}</Text>)}
-      <Text style={[styles.hint, { color: theme.muted }]}>{props.asleep ? t.diagAsleep : t.diagAwake}</Text>
-      <Button label={t.diagRefresh} theme={theme} kind="plain" onPress={() => void load()} />
-      {props.onSamples && <Button label={t.diagSamples} theme={theme} kind="plain" onPress={() => void props.onSamples?.()} />}
-    </View>
-  );
-}
+type RowId = 'hours' | 'quiet' | 'every' | 'points' | 'prompt' | 'private' | 'sound' | 'read' | 'english' | 'language' | 'backUp';
 
-export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome>; tips: TipState; onTip: (action: 'got' | 'skip', id: TipId) => void }) {
+export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Settings; onChange: (s: Settings) => void; onBack: () => void; onGo: (to: 'home' | 'help' | 'putaway' | 'about') => void; putAwayCount: number; testing?: boolean; onSamples?: () => Promise<void>; onBackup: () => Promise<void>; onRestore: (text: string) => Promise<RestoreOutcome> }) {
   const { t, theme, settings: s, onChange } = props;
   const set = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
-  // From and until can never meet: an empty window would quietly stop every reminder.
-  const shift = (key: 'from' | 'to', delta: number) => {
-    const next = shiftTime(s[key], delta);
-    if (next !== s[key === 'from' ? 'to' : 'from']) set({ [key]: next });
-  };
-  const everyLabel = (n: number) => (n < 60 ? fill(t.minutes, { n }) : fill(t.hours, { n: n % 60 === 0 ? n / 60 : (n / 60).toFixed(1) }));
+  const [open, setOpen] = useState<RowId | null>(null);
+  const [restoring, setRestoring] = useState(false);
   useEffect(() => () => void clearSample(), []);
+
+  // A row that opens near the bottom, or slides up because the one above it closed, is brought back on screen once.
+  const reduce = useReduceMotion();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const viewport = useRef(600);
+  const groupTops = useRef<number[]>([]);
+  const places = useRef<Partial<Record<RowId, { group: number; y: number; height: number }>>>({});
+  const reveal = (id: RowId | null) => {
+    const row = id && places.current[id];
+    if (!row) return;
+    const to = revealOffset((groupTops.current[row.group] ?? 0) + row.y, row.height, offset.current, viewport.current);
+    if (to !== null) scroller.current?.scrollTo({ y: to, animated: !reduce });
+  };
+  const group = (n: number) => ({
+    theme,
+    onPlace: (y: number) => {
+      groupTops.current[n] = y;
+      if (open && places.current[open]?.group === n) reveal(open);
+    },
+  });
+
+  const strip = useMemo(() => dayStrip(s, new Date()), [s]);
+  const allDay = s.mode === 'button';
+  // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
+  const perDay = fill(t.perDay, { n: strip.stars.length, from: clock(allDay ? '00:00' : s.from), to: clock(allDay ? '00:00' : s.to) });
+  const day = <DayStripView strip={strip} summary={perDay} t={t} theme={theme} />;
+
+  const everyLabel = (n: number) => (n < 60 ? fill(t.minutes, { n }) : fill(t.hours, { n: n % 60 === 0 ? n / 60 : (n / 60).toFixed(1) }));
+  const tuneName = { chime: t.tuneChime, bells: t.tuneBells, bowl: t.tuneBowl, gentle: t.tuneGentle, phone: t.tunePhone };
   // iPhone has no page where the user can pick another sound for an app.
   const tunes = TUNES.filter((x) => x !== 'phone' || Platform.OS === 'android');
-  const [restoring, setRestoring] = useState(false);
-  const strip = useMemo(() => dayStrip(s, new Date()), [s]);
-  // Counted by the planner itself, so quiet hours are left out and the number matches the stars drawn.
-  const perDay = strip.stars.length;
-  // First-run tips for setting up: one at a time, each under the card it explains, with OK and Skip tips.
-  const tip = nextTip(props.tips, TIP_IDS);
-  // When a tip opens, scroll once so it and the control it explains are on screen (nothing runs after that; no timer or listener).
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const scrolled = useRef(0);
-  // The height of the scrolling area as drawn, which shrinks with a large font; 600 until it is measured.
-  const viewportHeight = useRef(600);
-  const place = (id: TipId) => (y: number, height: number) => {
-    const top = cardTops.current[id];
-    // A tip under its card: show from the top of that card down to the tip. Otherwise: the tip with room for its control.
-    const to = top !== undefined && top < y
-      ? tipScrollTarget('bottom', top, y + height - top, scrolled.current, viewportHeight.current)
-      : tipScrollTarget(tipEdge(id), y, height, scrolled.current, viewportHeight.current);
-    if (to !== null) scroller.current?.scrollTo({ y: to, animated: true });
-  };
-  const tipCard = (id: TipId, text: string) =>
-    tip === id ? <TipCard id={id} text={text} t={t} theme={theme} onGot={() => props.onTip('got', id)} onSkip={() => props.onTip('skip', id)} onPlace={place(id)} /> : null;
 
-  // Where the card a tip explains starts, so the page can scroll to show the whole card with its tip (a tall card would otherwise scroll off the top).
-  const cardTops = useRef<Partial<Record<TipId, number>>>({});
-  const section = (title: string, children: ReactNode, tipFor?: TipId) => (
-    <View style={styles.block} onLayout={tipFor ? (e) => { cardTops.current[tipFor] = e.nativeEvent.layout.y; } : undefined}>
-      <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>{title}</Text>
-      <View style={[styles.card, { backgroundColor: theme.surface }]}>{children}</View>
+  const hint = (text: string) => <Text style={[styles.hint, { color: theme.muted }]}>{text}</Text>;
+  const choices = <T extends string | number>(label: string, list: readonly T[], chosen: T, name: (x: T) => string, pick: (x: T) => void) => (
+    <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {list.map((x) => <Choice key={x} label={name(x)} selected={chosen === x} theme={theme} onPress={() => pick(x)} />)}
     </View>
   );
+  /** What every row that opens in place shares. */
+  const row = (id: RowId) => ({ open: open === id, theme, onPress: () => setOpen(open === id ? null : id) });
+  /** Remembers where the row is, so it can be brought on screen. */
+  const placed = (id: RowId, n: number) => (y: number, height: number) => {
+    places.current[id] = { group: n, y, height };
+    if (open === id) reveal(id);
+  };
 
-  const round = (label: string, text: string, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.round, { borderColor: theme.text, backgroundColor: pressed ? theme.soft : 'transparent' }]}
-    >
-      <Text style={[styles.roundText, { color: theme.text }]}>{text}</Text>
-    </Pressable>
-  );
-
+  // From and until can never meet: an empty window would quietly stop every reminder.
   const setTime = (key: 'from' | 'to', value: string) => {
     if (value !== s[key === 'from' ? 'to' : 'from']) set({ [key]: value });
   };
-  // Tap the time for the phone's picker; − and + nudge it by 30 minutes.
-  const stepper = (label: string, key: 'from' | 'to') => (
-    <View style={styles.stepperCol}>
-      <Text style={[styles.stepLabel, { color: theme.muted }]}>{label}</Text>
-      <View style={styles.stepper}>
-        {round(fill(t.earlierBy, { label }), '−', () => shift(key, -STEP))}
-        <TimeField label={label} value={s[key]} onChange={(v) => setTime(key, v)} t={t} theme={theme} />
-        {round(fill(t.laterBy, { label }), '+', () => shift(key, STEP))}
-      </View>
-    </View>
+  const nudge = (label: string, icon: IconName, onPress: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.nudge, { borderColor: theme.thread }, pressed && { backgroundColor: theme.soft }]}>
+      <Icon name={icon} size={20} color={theme.text} width={2.2} />
+    </Pressable>
   );
-
-  const toggle = (label: string, hint: string, value: boolean, onValue: (v: boolean) => void) => (
-    <View style={styles.switchRow}>
-      <View style={styles.flex}>
-        <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
-        <Text style={[styles.hint, { color: theme.muted }]}>{hint}</Text>
-      </View>
-      <Switch
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        value={value}
-        onValueChange={onValue}
-        trackColor={{ false: theme.thread, true: theme.button }}
-        thumbColor={value ? theme.onButton : theme.muted}
-        ios_backgroundColor={theme.chip}
-      />
+  // Tap the time for the phone's picker; − and + nudge it by 30 minutes.
+  const end = (label: string, key: 'from' | 'to') => (
+    <View style={styles.end}>
+      <Text style={[styles.endLabel, { color: theme.text }]}>{label}</Text>
+      {nudge(fill(t.earlierBy, { label }), 'minus', () => setTime(key, shiftTime(s[key], -STEP)))}
+      <TimeField label={label} value={s[key]} onChange={(v) => setTime(key, v)} t={t} theme={theme} />
+      {nudge(fill(t.laterBy, { label }), 'add', () => setTime(key, shiftTime(s[key], STEP)))}
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      {/* The title and navigation stay at the top while the page scrolls. */}
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
+      {/* The title stays at the top while the page scrolls. */}
       <View style={styles.pinned}>
-        <Header
-          title={t.settings}
-          backLabel={t.back}
-          onBack={props.onBack}
-          color={theme.text}
-          titleColor={theme.text}
-          right={<OverflowMenu label={t.menu} theme={theme} items={[{ label: t.home, run: () => props.onGo('home') }, { label: t.help, run: () => props.onGo('help') }, { label: t.aboutTitle, run: () => props.onGo('about') }]} />}
-        />
+        <Header title={t.settings} backLabel={t.back} onBack={props.onBack} color={theme.text} titleColor={theme.text} />
       </View>
       <ScrollView
         ref={scroller}
-        onLayout={(e) => { viewportHeight.current = e.nativeEvent.layout.height; }}
+        onLayout={(e) => { viewport.current = e.nativeEvent.layout.height; }}
+        onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={100}
         contentContainerStyle={styles.wrap}
-        onScrollEndDrag={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
-        onMomentumScrollEnd={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}
       >
-      <DayStripCard strip={strip} summary={fill(t.perDay, { n: perDay, from: s.mode === 'button' ? '00:00' : s.from, to: s.mode === 'button' ? '24:00' : s.to })} t={t} theme={theme} />
-
-      {section(
-        t.sectionWhen,
-        <>
-          <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.sectionWhen}>
-            <Choice label={t.modeHours} selected={s.mode === 'hours'} theme={theme} onPress={() => set({ mode: 'hours' })} />
-            <Choice label={t.modeButton} selected={s.mode === 'button'} theme={theme} onPress={() => set({ mode: 'button' })} />
-          </View>
-          <Text style={[styles.hint, { color: theme.muted }]}>{s.mode === 'hours' ? t.modeHoursHint : t.modeButtonHint}</Text>
-          {s.mode === 'hours' && (
-            <>
-              <View style={styles.pair}>
-                {stepper(t.from, 'from')}
-                {stepper(t.until, 'to')}
+        <RowGroup {...group(0)}>
+          <SettingsRow {...row('hours')} onPlace={placed('hours', 0)} icon="sun" name={t.setHours} value={allDay ? t.allDay : `${clock(s.from)} – ${clock(s.to)}`}>
+            {day}
+            {choices(t.setHours, ['hours', 'button'] as const, s.mode, (m) => (m === 'hours' ? t.modeHours : t.modeButton), (mode) => set({ mode }))}
+            {!allDay && end(t.from, 'from')}
+            {!allDay && end(t.until, 'to')}
+            {hint(allDay ? t.modeButtonHint : t.modeHoursHint)}
+          </SettingsRow>
+          <SettingsRow
+            {...row('quiet')}
+            onPlace={placed('quiet', 0)}
+            icon="quiet"
+            name={t.quietTitle}
+            none={s.quiet.length === 0}
+            value={s.quiet.length === 0 ? t.none : s.quiet.length === 1 ? `${clock(s.quiet[0].start)} – ${clock(s.quiet[0].end)}` : fill(t.quietMany, { n: s.quiet.length })}
+          >
+            {hint(t.quietHint)}
+            {s.quiet.length > 0 && day}
+            {s.quiet.map((r, i) => (
+              <View key={i} style={styles.quietRow}>
+                <TimeField label={`${t.quietTitle} ${i + 1}, ${t.from}`} value={r.start} onChange={(v) => set({ quiet: setQuiet(s.quiet, i, 'start', v) })} t={t} theme={theme} />
+                <Text style={[styles.hint, { color: theme.muted }]}>–</Text>
+                <TimeField label={`${t.quietTitle} ${i + 1}, ${t.until}`} value={r.end} onChange={(v) => set({ quiet: setQuiet(s.quiet, i, 'end', v) })} t={t} theme={theme} />
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t.removeQuiet}: ${t.quietTitle} ${i + 1}`} onPress={() => set({ quiet: removeQuiet(s.quiet, i) })} style={({ pressed }) => [styles.remove, pressed && { opacity: 0.6 }]}>
+                  <Icon name="close" size={20} color={theme.text} width={2.2} />
+                </Pressable>
               </View>
-            </>
-          )}
-        </>,
-        'when',
-      )}
-
-      {tipCard('when', t.tipWhen)}
-
-      {section(
-        t.quietTitle,
-        <>
-          <Text style={[styles.hint, { color: theme.muted }]}>{t.quietHint}</Text>
-          {s.quiet.map((r, i) => (
-            <View key={i} style={styles.quietRow}>
-              <TimeField label={`${t.quietTitle} ${i + 1}, ${t.from}`} value={r.start} onChange={(v) => set({ quiet: setQuiet(s.quiet, i, 'start', v) })} t={t} theme={theme} />
-              <Text style={[styles.hint, { color: theme.muted }]}>–</Text>
-              <TimeField label={`${t.quietTitle} ${i + 1}, ${t.until}`} value={r.end} onChange={(v) => set({ quiet: setQuiet(s.quiet, i, 'end', v) })} t={t} theme={theme} />
-              <Button label={t.removeQuiet} theme={theme} kind="quiet" onPress={() => set({ quiet: removeQuiet(s.quiet, i) })} />
-            </View>
-          ))}
-          {s.quiet.length < MAX_QUIET && <QuietAdder t={t} theme={theme} onAdd={(r) => set({ quiet: addQuiet(s.quiet, r) })} />}
-        </>,
-        'quiet',
-      )}
-
-      {tipCard('quiet', t.tipQuiet)}
-
-      {/* Above its card, because the hours and the number of points are at the top of it. */}
-      {tipCard('pace', t.tipPace)}
-
-      {section(
-        t.pace,
-        <>
-          <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.pace}>
-            {EVERY_CHOICES.map((n) => (
-              <Choice key={n} label={everyLabel(n)} selected={s.every === n} theme={theme} onPress={() => set({ every: n })} />
             ))}
-          </View>
-          <Text style={[styles.hint, { color: theme.muted }]}>{fill(t.perDay, { n: perDay, from: s.mode === 'button' ? '00:00' : s.from, to: s.mode === 'button' ? '24:00' : s.to })}</Text>
-          <Text style={[styles.hint, { color: theme.text }]}>{t.handfulLabel}</Text>
-          <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.handfulLabel}>
-            {HANDFUL_CHOICES.map((n) => (
-              <Choice key={n} label={String(n)} selected={s.handful === n} theme={theme} onPress={() => set({ handful: n })} />
-            ))}
-          </View>
-          <Text style={[styles.hint, { color: theme.muted }]}>{t.handfulHint}</Text>
-          {s.every <= 30 && <Text style={[styles.hint, { color: theme.muted }]}>{t.openDaily}</Text>}
-          {s.mode === 'hours' && toggle(t.morningPromptLabel, t.morningPromptHint, s.morningPrompt, (v) => set({ morningPrompt: v }))}
-        </>,
-      )}
-
-      {section(t.sectionPrivacy, toggle(t.privateMode, t.privateModeHint, s.privateMode, (v) => set({ privateMode: v })))}
-      {section(
-        t.sectionVoice,
-        <>
-          {toggle(t.soundSetting, t.soundHint, s.sound, (v) => set({ sound: v }))}
-          {s.sound && (
-            <>
-              <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.tuneLabel}>
-                {tunes.map((x) => (
-                  <Choice key={x} label={{ chime: t.tuneChime, bells: t.tuneBells, bowl: t.tuneBowl, gentle: t.tuneGentle, phone: t.tunePhone }[x]} selected={s.tune === x} theme={theme} onPress={() => set({ tune: x })} />
-                ))}
-              </View>
-              {hasLoudness(s.tune) && (
-                <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t.loudnessLabel}>
-                  {LOUDNESS.map((x) => (
-                    <Choice key={x} label={{ soft: t.loudnessSoft, medium: t.loudnessMedium, loud: t.loudnessLoud }[x]} selected={s.loudness === x} theme={theme} onPress={() => set({ loudness: x })} />
-                  ))}
-                </View>
-              )}
-              {s.tune === 'phone' && <Button label={t.tunePhoneOpen} theme={theme} kind="plain" onPress={() => void choosePhoneTune(s)} />}
-              <Button label={t.hearIt} theme={theme} kind="plain" onPress={() => void hearSound(s)} />
-              <Text style={[styles.hint, { color: theme.muted }]}>{t.volumeHint}</Text>
-            </>
+            {s.quiet.length < MAX_QUIET && <QuietAdder t={t} theme={theme} onAdd={(r) => set({ quiet: addQuiet(s.quiet, r) })} />}
+          </SettingsRow>
+          <SettingsRow {...row('every')} onPlace={placed('every', 0)} icon="clock" name={t.pace} value={everyLabel(s.every)}>
+            {day}
+            {choices(t.pace, EVERY_CHOICES, s.every, everyLabel, (every) => set({ every }))}
+            {s.every <= 30 && hint(t.openDaily)}
+          </SettingsRow>
+          <SettingsRow {...row('points')} onPlace={placed('points', 0)} icon="cards" name={t.setPoints} value={String(s.handful)}>
+            {choices(t.handfulLabel, HANDFUL_CHOICES, s.handful, String, (handful) => set({ handful }))}
+            {hint(t.handfulHint)}
+          </SettingsRow>
+          {!allDay && (
+            <SettingsRow {...row('prompt')} onPlace={placed('prompt', 0)} icon="sunrise" name={t.setPrompt} toggle={{ on: s.morningPrompt, label: t.morningPromptLabel, hint: t.morningPromptHint, set: (morningPrompt) => set({ morningPrompt }) }}>
+              {hint(t.morningPromptHint)}
+            </SettingsRow>
           )}
-          {toggle(t.readAloudSetting, t.readAloudHint, s.readAloud, (v) => set({ readAloud: v }))}
-          {toggle(t.englishInIndianSetting, t.englishInIndianHint, s.englishInIndian, (v) => set({ englishInIndian: v }))}
-        </>,
-      )}
+        </RowGroup>
 
-      {section(
-        t.language,
-        <LanguageChoice inUse={s.language} t={t} theme={theme} onChoose={(language) => set({ language })} />,
-      )}
+        <RowGroup {...group(1)}>
+          <SettingsRow {...row('private')} onPlace={placed('private', 1)} icon="lock" name={t.privateMode} toggle={{ on: s.privateMode, label: t.privateMode, hint: t.privateModeHint, set: (privateMode) => set({ privateMode }) }}>
+            {hint(t.privateModeHint)}
+          </SettingsRow>
+          <SettingsRow
+            {...row('sound')}
+            onPlace={placed('sound', 1)}
+            icon="bell"
+            name={t.setSound}
+            value={s.sound ? tuneName[s.tune] : undefined}
+            // Switching it on shows the tunes at once.
+            toggle={{ on: s.sound, label: t.soundSetting, hint: t.soundHint, set: (sound) => { set({ sound }); if (sound) setOpen('sound'); } }}
+          >
+            {hint(t.soundHint)}
+            {s.sound && (
+              <>
+                {choices(t.tuneLabel, tunes, s.tune, (x) => tuneName[x], (tune) => set({ tune }))}
+                {hasLoudness(s.tune) && choices(t.loudnessLabel, LOUDNESS, s.loudness, (x) => ({ soft: t.loudnessSoft, medium: t.loudnessMedium, loud: t.loudnessLoud })[x], (loudness) => set({ loudness }))}
+                {s.tune === 'phone' && <Button label={t.tunePhoneOpen} theme={theme} kind="plain" onPress={() => void choosePhoneTune(s)} />}
+                <Button label={t.hearIt} icon="speak" theme={theme} kind="plain" onPress={() => void hearSound(s)} />
+                {hint(t.volumeHint)}
+              </>
+            )}
+          </SettingsRow>
+          <SettingsRow {...row('read')} onPlace={placed('read', 1)} icon="speak" name={t.readAloud} toggle={{ on: s.readAloud, label: t.readAloudSetting, hint: t.readAloudHint, set: (readAloud) => set({ readAloud }) }}>
+            {hint(t.readAloudHint)}
+          </SettingsRow>
+          <SettingsRow {...row('english')} onPlace={placed('english', 1)} icon="letters" name={t.setEnglish} toggle={{ on: s.englishInIndian, label: t.englishInIndianSetting, hint: t.englishInIndianHint, set: (englishInIndian) => set({ englishInIndian }) }}>
+            {hint(t.englishInIndianHint)}
+          </SettingsRow>
+        </RowGroup>
 
-      {section(
-        t.sectionYourPoints,
-        <>
-          <Button label={t.backUp} theme={theme} kind="plain" onPress={() => void props.onBackup()} />
-          <Text style={[styles.hint, { color: theme.muted }]}>{t.backUpHint}</Text>
-          <Button label={t.restore} theme={theme} kind="plain" onPress={() => setRestoring(true)} />
-          {props.putAwayCount > 0 && <Button label={fill(t.putAwaySection, { n: props.putAwayCount })} theme={theme} kind="plain" onPress={() => props.onGo('putaway')} />}
-        </>,
-      )}
+        <RowGroup {...group(2)}>
+          <SettingsRow {...row('language')} onPlace={placed('language', 2)} icon="language" name={t.language} value={languageName(s.language, t)}>
+            <LanguageChoice inUse={s.language} t={t} theme={theme} onChoose={(language) => set({ language })} />
+          </SettingsRow>
+          <SettingsRow {...row('backUp')} onPlace={placed('backUp', 2)} icon="backUp" name={t.setBackUp}>
+            {hint(t.backUpHint)}
+            <Button label={t.backUp} theme={theme} kind="plain" onPress={() => void props.onBackup()} />
+          </SettingsRow>
+          <SettingsRow icon="restore" name={t.restore} theme={theme} onPress={() => setRestoring(true)} />
+          {props.putAwayCount > 0 && <SettingsRow icon="box" name={t.putAwayTitle} value={String(props.putAwayCount)} theme={theme} onPress={() => props.onGo('putaway')} />}
+          <SettingsRow icon="help" name={t.helpTitle} theme={theme} onPress={() => props.onGo('help')} />
+          <SettingsRow icon="about" name={t.aboutTitle} value={APP_VERSION} none theme={theme} onPress={() => props.onGo('about')} />
+        </RowGroup>
 
-      {props.testing && <TestPanel t={t} theme={theme} asleep={s.asleep} onSamples={props.onSamples} />}
-
-      <Button label={t.helpTitle} theme={theme} kind="plain" onPress={() => props.onGo('help')} />
-      <Button label={t.aboutTitle} theme={theme} kind="plain" onPress={() => props.onGo('about')} />
-      <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{t.storedNote} {t.noTracking}</Text>
-      <Text style={[styles.hint, { color: theme.muted, textAlign: 'center' }]}>{fill(t.versionLabel, { v: APP_VERSION })}</Text>
-      <RestoreSheet visible={restoring} t={t} theme={theme} onRestore={props.onRestore} onClose={() => setRestoring(false)} />
+        {props.testing && <TestPanel t={t} theme={theme} asleep={s.asleep} onSamples={props.onSamples} />}
+        <RestoreSheet visible={restoring} t={t} theme={theme} onRestore={props.onRestore} onClose={() => setRestoring(false)} />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pinned: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
-  wrap: { paddingHorizontal: 16, paddingTop: 8, gap: 14, paddingBottom: 48 },
-  block: { gap: 8 },
-  card: { borderRadius: 16, padding: 16, gap: 12 },
-  section: { fontSize: 18, fontWeight: '700' },
-  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  stepperCol: { gap: 4 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  quietRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  stepLabel: { fontSize: 15 },
-  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  roundText: { fontSize: 22, fontWeight: '600', lineHeight: 26 },
-  label: { fontSize: 16, fontWeight: '600' },
-  hint: { fontSize: 14, lineHeight: 20 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48 },
-  flex: { flex: 1, gap: 2 },
+  page: { flex: 1 },
+  pinned: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 2 },
+  /** 13 between the groups: the owner asked for 1.3 times the first draft. */
+  wrap: { paddingHorizontal: 12, paddingTop: 6, gap: 13, paddingBottom: 24 },
+  hint: { fontSize: 15, lineHeight: 21 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  end: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  endLabel: { flexGrow: 1, fontSize: 16, fontWeight: '600' },
+  nudge: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  quietRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

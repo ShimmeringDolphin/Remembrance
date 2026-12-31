@@ -13,7 +13,6 @@ import { DEFAULT_DAILY_DAYS, expiryFor, resolveDays } from './src/core/expiry';
 import { dayOne } from './src/core/firstDay';
 import { dueFromData, freshIds, idsFromData, momentPoints, parseShown, reviewTarget } from './src/core/moment';
 import { makeBackup, parseBackup, planRestore } from './src/core/backup';
-import { markSeen, NO_TIPS_SEEN, parseTips, skipAll, tipsToString, type TipId, type TipState } from './src/core/tips';
 import { VOICE_SAMPLES } from './src/core/voiceSamples';
 import { goAsleep, startSession, statusFor, tapAwake, type AwakeAction } from './src/core/awake';
 import { isReviewed, markReviewed, parseReviewed } from './src/core/review';
@@ -79,8 +78,6 @@ export default function App() {
   // Once open, the sky stays open, also after its points are deleted.
   const [skyKept, setSkyKept] = useState(false);
   const [tipSeen, setTipSeen] = useState(true);
-  // Off until the saved tips are read, so a tip never flashes at start-up.
-  const [tips, setTips] = useState<TipState>(skipAll());
   const [lateTip, setLateTip] = useState(false);
   const [lastShown, setLastShown] = useState<Booked | null>(null);
   // The points being gone through. `at` is the due time of their reminder, or null when none has come yet.
@@ -177,7 +174,6 @@ export default function App() {
         reviewedRef.current = parseReviewed(await data.getValue('reviewed'));
         setReviewed(reviewedRef.current);
         setTipSeen((await data.getValue('batteryTipSeen')) === '1');
-        setTips(parseTips(await data.getValue('tips')));
         setSeenShown(await data.getValue('seenShown'));
         setSkyKept((await data.getValue('skyOpened')) === '1');
         setPoints(await data.listPoints());
@@ -413,13 +409,6 @@ export default function App() {
     await rebook();
   };
 
-  // The first-run tips on Settings: OK marks one seen, Skip tips switches them all off, Help can bring them back.
-  const changeTips = async (next: TipState) => {
-    setTips(next);
-    await data.setValue('tips', tipsToString(next));
-  };
-  const answerTip = (action: 'got' | 'skip', id: TipId) => void changeTips(action === 'skip' ? skipAll() : markSeen(tips, id));
-
   const answerBatteryTip = async (open: boolean) => {
     setTipSeen(true);
     await data.setValue('batteryTipSeen', '1');
@@ -482,13 +471,13 @@ export default function App() {
         ) : showWelcome ? (
           <Setup t={t} theme={theme} settings={settings} draft={draft} onDraft={keepDraft} onLanguage={(language) => void changeSettings({ ...settings, language })} onDone={finishSetup} />
         ) : screen === 'settings' ? (
-          <SettingsScreen t={t} theme={theme} settings={settings} onChange={changeSettings} onBack={() => setScreen('home')} onGo={setScreen} putAwayCount={points.filter((p) => p.archived).length} onBackup={backUp} onRestore={restore} testing={TESTING} onSamples={TESTING ? addVoiceSamples : undefined} tips={tips} onTip={answerTip} />
+          <SettingsScreen t={t} theme={theme} settings={settings} onChange={changeSettings} onBack={() => setScreen('home')} onGo={setScreen} putAwayCount={points.filter((p) => p.archived).length} onBackup={backUp} onRestore={restore} testing={TESTING} onSamples={TESTING ? addVoiceSamples : undefined} />
         ) : screen === 'putaway' ? (
           <PutAwayScreen t={t} theme={theme} points={points} onOpen={setOpenId} onBack={() => setScreen('settings')} />
         ) : screen === 'about' ? (
           <AboutScreen t={t} theme={theme} language={settings.language} handful={settings.handful} onBack={() => setScreen('settings')} onGo={setScreen} />
         ) : screen === 'help' ? (
-          <HelpScreen t={t} theme={theme} onBack={() => setScreen('settings')} onGo={setScreen} onTipsAgain={() => { void changeTips(NO_TIPS_SEEN); setScreen('settings'); }} />
+          <HelpScreen t={t} theme={theme} onBack={() => setScreen('settings')} onGo={setScreen} />
         ) : screen === 'sky' ? (
           <SkyScreen t={t} theme={theme} points={points} onBack={() => setScreen('home')} />
         ) : (
@@ -519,7 +508,7 @@ export default function App() {
             onLateTip={answerLateTip}
           />
         )}
-        <PointSheet everyCount={points.filter((p) => !p.archived && p.category === 'daily' && p.pace === 'every').length} point={points.find((p) => p.id === openId) ?? null} t={t} theme={theme} actions={actions} onClose={() => setOpenId(null)} />
+        <PointSheet points={points} settings={settings} point={points.find((p) => p.id === openId) ?? null} t={t} theme={theme} actions={actions} onClose={() => setOpenId(null)} />
         <SessionSheet asking={asking} t={t} theme={theme} from={settings.from} onChoose={(h) => void chooseSession(h)} onClose={() => setAsking(null)} />
         <StartSheet visible={startOpen && settings.asleep} t={t} theme={theme} onStart={() => void sleepOrWake(false)} onClose={() => setStartOpen(false)} />
       </SafeAreaView>

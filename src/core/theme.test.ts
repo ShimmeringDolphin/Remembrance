@@ -35,7 +35,6 @@ const textPairs = (t: Theme): [string, string, string][] => [
   ['onStar on star', t.onStar, t.star],
   ['tipButton on tip', t.tipButton, t.tip],
   ['tipText on tip', t.tipText, t.tip],
-  ['onTipButton on tipButton', t.onTipButton, t.tipButton],
 ];
 
 for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
@@ -52,9 +51,9 @@ test('contrast of black on white is 21', () => {
   assert.equal(Math.round(contrast('#000000', '#FFFFFF')), 21);
 });
 
-// A tip card must stand out from the page and from ordinary cards (3:1, the minimum for shapes that matter), so its arrow shows too.
+// The strip on Home must stand out from the page and from ordinary cards (3:1, the minimum for shapes that matter).
 for (const [name, theme] of [['light', light], ['dark', dark]] as const) {
-  test(`${name} theme: a tip card stands apart from the page and from other cards`, () => {
+  test(`${name} theme: the strip on Home stands apart from the page and from other cards`, () => {
     assert.ok(contrast(theme.tip, theme.background) >= 3, `tip on background ${contrast(theme.tip, theme.background).toFixed(2)}`);
     assert.ok(contrast(theme.tip, theme.surface) >= 3, `tip on surface ${contrast(theme.tip, theme.surface).toFixed(2)}`);
     assert.ok(contrast(theme.tipButton, theme.tip) >= 3, `tip button on tip ${contrast(theme.tipButton, theme.tip).toFixed(2)}`);

@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { KeyboardLift } from './KeyboardLift';
 import { useReduceMotion } from './useReduceMotion';
 
-export function BottomSheet(props: { visible: boolean; title: string; t: Strings; theme: Theme; onClose: () => void; children: ReactNode }) {
+export function BottomSheet(props: { visible: boolean; title: string; /** A symbol before the title. */ mark?: ReactNode; t: Strings; theme: Theme; onClose: () => void; children: ReactNode }) {
   const { theme } = props;
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
@@ -20,7 +20,8 @@ export function BottomSheet(props: { visible: boolean; title: string; t: Strings
         <Pressable style={StyleSheet.absoluteFill} onPress={props.onClose} accessibilityElementsHidden importantForAccessibility="no" />
         <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: 16 }]}>
           <View style={styles.head}>
-            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{props.title}</Text>
+            {props.mark}
+            <Text accessibilityRole="header" style={[styles.title, !!props.mark && styles.quiet, { color: theme.text }]}>{props.title}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={props.t.close} onPress={props.onClose} style={styles.close}>
               <Icon name="close" color={theme.text} />
             </Pressable>
@@ -38,8 +39,10 @@ export function BottomSheet(props: { visible: boolean; title: string; t: Strings
 const styles = StyleSheet.create({
   scrim: { justifyContent: 'flex-end' },
   sheet: { flexShrink: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 20, paddingRight: 8 },
   title: { flex: 1, fontSize: 19, fontWeight: '700' },
+  /** Beside a symbol the title is a line of its own words, not a heading of the page. */
+  quiet: { fontSize: 16, lineHeight: 22 },
   close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 20, paddingTop: 4, gap: 12 },
