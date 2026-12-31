@@ -9,7 +9,7 @@ import { HANDFUL_CHOICES } from '../core/planner';
 import { addQuiet, MAX_QUIET, removeQuiet, setQuiet } from '../core/quiet';
 import { revealOffset } from '../core/reveal';
 import { EVERY_CHOICES } from '../core/settings';
-import { hasLoudness, LOUDNESS, TUNES } from '../core/sounds';
+import { hasLoudness, TUNES } from '../core/sounds';
 import { shiftTime } from '../core/time';
 import type { Settings } from '../core/types';
 import { fill, type Strings } from '../i18n/strings';
@@ -19,6 +19,7 @@ import { clock } from './clock';
 import { DayStripView } from './DayStripView';
 import { Icon, type IconName } from './icons';
 import { LanguageChoice, languageName } from './LanguageChoice';
+import { LoudnessSlider } from './LoudnessSlider';
 import { Button, Choice, Header } from './parts';
 import { QuietAdder } from './QuietAdder';
 import { RestoreSheet, type RestoreOutcome } from './RestoreSheet';
@@ -179,7 +180,7 @@ export function SettingsScreen(props: { t: Strings; theme: Theme; settings: Sett
             {s.sound && (
               <>
                 {choices(t.tuneLabel, tunes, s.tune, (x) => tuneName[x], (tune) => set({ tune }))}
-                {hasLoudness(s.tune) && choices(t.loudnessLabel, LOUDNESS, s.loudness, (x) => ({ soft: t.loudnessSoft, medium: t.loudnessMedium, loud: t.loudnessLoud })[x], (loudness) => set({ loudness }))}
+                {hasLoudness(s.tune) && <LoudnessSlider value={s.loudness} t={t} theme={theme} onChoose={(loudness) => { if (loudness !== s.loudness) set({ loudness }); void hearSound({ ...s, loudness }); }} />}
                 {s.tune === 'phone' && <Button label={t.tunePhoneOpen} theme={theme} kind="plain" onPress={() => void choosePhoneTune(s)} />}
                 <Button label={t.hearIt} icon="speak" theme={theme} kind="plain" onPress={() => void hearSound(s)} />
                 {hint(t.volumeHint)}
