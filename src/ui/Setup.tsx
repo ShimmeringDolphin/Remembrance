@@ -1,7 +1,7 @@
 // First run, two screens. First a line to keep in mind; then what a reminder looks like, with the hours and pace already filled in, so
 // "Remind me" is the only tap needed. Everything here can be changed later in Settings.
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Polygon } from 'react-native-svg';
 import { PointText, Text, TextInput } from './AppText';
@@ -15,6 +15,7 @@ import { fill, type Strings } from '../i18n/strings';
 import type { Theme } from '../theme/calmStudy';
 import { clock } from './clock';
 import { Icon, type IconName } from './icons';
+import { KeyboardLift } from './KeyboardLift';
 import { LanguageChoice, languageName } from './LanguageChoice';
 import { Button } from './parts';
 import { Star } from './Star';
@@ -85,7 +86,7 @@ export function Setup(props: Props) {
   if (step === 1) {
     const ideas = [t.ideaSmile, t.ideaWater, t.example2, t.example1];
     return (
-      <KeyboardAvoidingView style={[styles.wrap, { backgroundColor: theme.background }]} behavior="padding">
+      <KeyboardLift ground={theme.background} style={{ backgroundColor: theme.background }}>
         <View style={band}>
           <View style={styles.topRow}>
             <Text style={[styles.brand, { color: theme.skyHead }]}>{t.appName}</Text>
@@ -143,7 +144,7 @@ export function Setup(props: Props) {
           })}
         </ScrollView>
         {/* Pinned below the scrolling part so the keyboard never hides it. */}
-        <View style={footer}>
+        <View style={[styles.footer, { paddingBottom: 12 }]}>
           <Button
             label={t.keep}
             icon="forward"
@@ -156,7 +157,7 @@ export function Setup(props: Props) {
             }}
           />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     );
   }
 
