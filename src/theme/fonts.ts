@@ -60,3 +60,12 @@ export function extraSetsNeeded(texts: readonly string[], appLanguage: Language)
 }
 
 export const familyOfSet = (set: FontSet, weight: string | number | undefined): string => familyFor(set === 'gu' ? 'gu' : 'en', weight);
+
+/**
+ * The line height to draw with. The Gujarati body font is 1.5 times as tall as its size, and in a tighter line the curl under છુ or હુ
+ * falls below the text's box, where Android cuts it off on the last line. The other fonts keep enough room below.
+ */
+export function lineHeightFor(set: FontSet, weight: string | number | undefined, size: number | undefined, lineHeight: number | undefined): number | undefined {
+  if (set !== 'gu' || size === undefined || lineHeight === undefined || roleOfWeight(weight) === 'heading') return lineHeight;
+  return Math.max(lineHeight, Math.ceil(size * 1.5));
+}
