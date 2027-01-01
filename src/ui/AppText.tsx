@@ -4,22 +4,27 @@ import { createContext, type Ref, useContext } from 'react';
 import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, type TextInputInstance, type TextInputProps, type TextProps } from 'react-native';
 
 import type { Language } from '../core/types';
-import { familyFor, familyOfSet, fontRuns, setOfLanguage, type FontSet } from '../theme/fonts';
+import { familyFor, familyOfSet, fontRuns, lineHeightFor, setOfLanguage, type FontSet } from '../theme/fonts';
 
 export const FontContext = createContext<{ language: Language; ready: boolean; extra: FontSet[] }>({ language: 'en', ready: false, extra: [] });
 
 /**
- * React Native clips text to its line box, and Hindi and Gujarati signs reach past it: the dot of નહીં on the right, the hook of છું
- * below. Drawing them whole changes no measurements.
+ * React Native clips text to its box, and Hindi and Gujarati signs reach past it on the right, as the dot of નહીં does. This draws them
+ * whole there without changing any measurements. Below the last line the phone still cuts, so Gujarati also gets `lineHeightFor`.
  */
 const whole = { overflow: 'visible' } as const;
+
+/** What the style's weight and sizes turn into for one font set. The weight is in the font file, so the style's own must not be applied on top. */
+function drawnIn(set: FontSet, style: TextProps['style']) {
+  const { fontWeight, fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
+  const tall = lineHeightFor(set, fontWeight, fontSize, lineHeight);
+  return { fontFamily: familyOfSet(set, fontWeight), fontWeight: 'normal' as const, ...(tall !== undefined && { lineHeight: tall }) };
+}
 
 export function Text(props: TextProps) {
   const { language, ready } = useContext(FontContext);
   if (!ready) return <NativeText {...props} style={[whole, props.style]} />;
-  const weight = StyleSheet.flatten(props.style)?.fontWeight;
-  // The weight is in the font file, so the style's own weight must not be applied on top.
-  return <NativeText {...props} style={[whole, props.style, { fontFamily: familyFor(language, weight), fontWeight: 'normal' }]} />;
+  return <NativeText {...props} style={[whole, props.style, drawnIn(setOfLanguage(language), props.style)]} />;
 }
 
 export function TextInput(props: TextInputProps & { ref?: Ref<TextInputInstance> }) {
@@ -32,14 +37,13 @@ export function TextInput(props: TextInputProps & { ref?: Ref<TextInputInstance>
 export function PointText(props: TextProps & { children: string }) {
   const { language, ready, extra } = useContext(FontContext);
   if (!ready) return <NativeText {...props} style={[whole, props.style]} />;
-  const weight = StyleSheet.flatten(props.style)?.fontWeight;
   const have = (set: FontSet) => set === setOfLanguage(language) || extra.includes(set);
   const runs = fontRuns(props.children, language);
-  if (runs.length === 1 && have(runs[0].set)) {
-    return <NativeText {...props} style={[whole, props.style, { fontFamily: familyOfSet(runs[0].set, weight), fontWeight: 'normal' }]} />;
-  }
+  if (runs.length === 1 && have(runs[0].set)) return <NativeText {...props} style={[whole, props.style, drawnIn(runs[0].set, props.style)]} />;
+  const weight = StyleSheet.flatten(props.style)?.fontWeight;
+  const { lineHeight } = drawnIn(runs.some((r) => r.set === 'gu' && have('gu')) ? 'gu' : 'lat', props.style);
   return (
-    <NativeText {...props} style={[whole, props.style, { fontWeight: 'normal' }]}>
+    <NativeText {...props} style={[whole, props.style, { fontWeight: 'normal', lineHeight }]}>
       {runs.map((r, i) => (have(r.set) ? <NativeText key={i} style={{ fontFamily: familyOfSet(r.set, weight) }}>{r.text}</NativeText> : r.text))}
     </NativeText>
   );
